@@ -1,7 +1,10 @@
 import { auth, db } from "./firebase.js";
 
 import {
-  uploadPdfToStorage,
+  uploadFileToStorage,
+  downloadFileFromStorage,
+  deleteFileFromStorage,
+  getPublicFileShareUrl,
   downloadPdfFromStorage,
   deletePdfFromStorage,
   getPublicPdfUrl,
@@ -210,23 +213,25 @@ explorerMoreButton.className = "mdl-explorer-more";
 explorerMoreButton.textContent = "⋮";
 explorerMoreButton.title = "More Options";
 
-// Context menu
+// ==========================================
+// EXPLORER CONTEXT MENU
+// ==========================================
+
+folderExplorer.style.position = "relative";
+
 const explorerContextMenu = document.createElement("div");
 explorerContextMenu.className = "mdl-explorer-context-menu";
 explorerContextMenu.hidden = true;
 
-// Add Files option
 const addFilesOption = document.createElement("button");
 addFilesOption.type = "button";
 addFilesOption.textContent = "📤 Add Files";
 
-// New Folder option
 const newFolderOption = document.createElement("button");
 newFolderOption.type = "button";
 newFolderOption.textContent = "📁 New Folder";
 
 explorerContextMenu.append(addFilesOption, newFolderOption);
-
 // Explorer content - initialize BEFORE using it
 const explorerContent = document.createElement("div");
 explorerContent.id = "mdlExplorerContent";
@@ -468,28 +473,46 @@ async function createExplorerFolder() {
 }
 
 // ==========================================
-// MOBILE THREE-DOT MENU
+// EXPLORER MENU - MOBILE + PC
 // ==========================================
 
+// Close Explorer menu
+function closeExplorerMenu() {
+  explorerContextMenu.hidden = true;
+}
+
+// Open / Close Mobile Three Dot Menu
 explorerMoreButton.addEventListener("click", (event) => {
   event.stopPropagation();
 
-  explorerContextMenu.hidden = !explorerContextMenu.hidden;
+  const willOpen = explorerContextMenu.hidden;
+
+  closeExplorerMenu();
+
+  if (willOpen) {
+    explorerContextMenu.style.left = "auto";
+    explorerContextMenu.style.top = "auto";
+    explorerContextMenu.style.right = "10px";
+    explorerContextMenu.style.position = "absolute";
+
+    explorerContextMenu.hidden = false;
+  }
 });
 
-// ==========================================
-// NEW FOLDER BUTTON
-// ==========================================
-
-newFolderOption.addEventListener("click", (event) => {
+// New Folder
+newFolderOption.addEventListener("click", async (event) => {
   event.stopPropagation();
-  createExplorerFolder();
+
+  closeExplorerMenu();
+
+  await createExplorerFolder();
 });
 
-// ADD FILES BUTTON
+// Add Files
 addFilesOption.addEventListener("click", async (event) => {
   event.stopPropagation();
-  explorerContextMenu.hidden = true;
+
+  closeExplorerMenu();
 
   if (!currentParentFolderId) {
     alert("पहले कोई Folder खोलें।");
@@ -500,7 +523,7 @@ addFilesOption.addEventListener("click", async (event) => {
 });
 
 // ==========================================
-// PC RIGHT-CLICK MENU
+// PC RIGHT CLICK MENU
 // ==========================================
 
 explorerContent.addEventListener("contextmenu", (event) => {
@@ -508,11 +531,8 @@ explorerContent.addEventListener("contextmenu", (event) => {
 
   const target = event.target;
 
-  // Do not override right-click on folders or PDFs
-  if (
-    target.closest?.(".mdl-folder-card") ||
-    target.closest?.("#pdfList .item")
-  ) {
+  // Folder और File पर अपना Right Click Menu न दिखाएँ
+  if (target.closest(".mdl-folder-card") || target.closest("#pdfList .item")) {
     return;
   }
 
@@ -520,8 +540,8 @@ explorerContent.addEventListener("contextmenu", (event) => {
 
   const rect = folderExplorer.getBoundingClientRect();
 
-  const menuWidth = 190;
-  const menuHeight = 105;
+  const menuWidth = 200;
+  const menuHeight = 110;
 
   const left = Math.max(
     5,
@@ -539,22 +559,36 @@ explorerContent.addEventListener("contextmenu", (event) => {
     ),
   );
 
+  explorerContextMenu.style.position = "absolute";
   explorerContextMenu.style.left = left + "px";
   explorerContextMenu.style.top = top + "px";
+  explorerContextMenu.style.right = "auto";
 
   explorerContextMenu.hidden = false;
 });
 
-// Close menu when clicking outside
+// ==========================================
+// CLOSE MENU ON OUTSIDE CLICK
+// ==========================================
+
 document.addEventListener("click", (event) => {
   if (
     !explorerContextMenu.contains(event.target) &&
     event.target !== explorerMoreButton
   ) {
-    explorerContextMenu.hidden = true;
+    closeExplorerMenu();
   }
 });
 
+// ==========================================
+// CLOSE MENU ON ESCAPE
+// ==========================================
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeExplorerMenu();
+  }
+});
 // ==========================================
 // BACK BUTTON
 // ==========================================
@@ -1228,136 +1262,79 @@ async function deleteEmptyLibraryFolder(folderId, folderName) {
   }
 }
 
+// ======================================
+// UPLOAD ANY FILE TYPE TO ANY FOLDER
+// ======================================
+
 // ==========================================
-// 21. LOAD FOLDERS
+// ADD ANY FILE TO CURRENT FOLDER
 // ==========================================
 
 async function addFilesToFolder(folderId) {
-  if (!currentUser || !isOwner() || !folderId) {
-    alert("PDF Upload करने की अनुमति नहीं है या Folder नहीं मिला।");
+  if (!folderId) {
+    alert("Folder select नहीं है।");
+    return;
+  }
+
+  if (!isOwner()) {
+    alert("केवल Owner files upload कर सकता है।");
     return;
   }
 
   const input = document.createElement("input");
+
   input.type = "file";
-  input.accept = "application/pdf,.pdf";
   input.multiple = true;
+  input.accept = "*/*";
 
   input.addEventListener("change", async () => {
     const files = Array.from(input.files || []);
+
     if (!files.length) return;
-
-    let existingNames = new Set();
-
-    try {
-      const snapshot = await getDocs(
-        query(filesCollection(), where("folderId", "==", folderId)),
-      );
-
-      snapshot.forEach((item) => {
-        const name = (item.data().name || "").trim().toLowerCase();
-        if (name) existingNames.add(name);
-      });
-    } catch (error) {
-      console.error("Duplicate Check Error:", error);
-      alert("Folder की मौजूदा Files जाँच नहीं हो सकीं। Upload रोक दिया गया।");
-      return;
-    }
 
     let successCount = 0;
     let failedCount = 0;
-    let skippedCount = 0;
 
     for (const file of files) {
-      if (
-        file.type !== "application/pdf" &&
-        !file.name.toLowerCase().endsWith(".pdf")
-      ) {
-        failedCount++;
-        continue;
-      }
-
-      let finalName = file.name.trim();
-      let nameKey = finalName.toLowerCase();
-
-      // उसी Folder में नाम पहले से है तो Rename माँगो
-      while (existingNames.has(nameKey)) {
-        const renamed = prompt(
-          `"${finalName}" नाम की PDF इस Folder में पहले से मौजूद है।\nकृपया नया नाम लिखें:`,
-          finalName.replace(/\.pdf$/i, " (1).pdf"),
-        );
-
-        if (renamed === null) {
-          finalName = "";
-          break;
-        }
-
-        finalName = renamed.trim();
-
-        if (!finalName) {
-          alert("File का नाम खाली नहीं हो सकता।");
-          continue;
-        }
-
-        if (!finalName.toLowerCase().endsWith(".pdf")) {
-          finalName += ".pdf";
-        }
-
-        nameKey = finalName.toLowerCase();
-      }
-
-      if (!finalName) {
-        skippedCount++;
-        continue;
-      }
-
-      let uploadedFile = null;
-
       try {
-        uploadedFile = await uploadPdfToStorage(file, folderId, (percent) => {
-          console.log(finalName + ": " + percent + "%");
+        const result = await uploadFileToStorage(file, folderId, (progress) => {
+          console.log(`${file.name}: ${progress}%`);
         });
 
         await addDoc(filesCollection(), {
-          name: finalName,
-          publicId: uploadedFile.publicId,
-          storagePath: uploadedFile.storagePath,
-          resourceType: "image",
-          mimeType: uploadedFile.mimeType || "application/pdf",
-          size: uploadedFile.size || file.size,
-          folderId: folderId,
+          name: file.name,
+          fileName: file.name,
+          folderId,
+
+          storagePath: result.storagePath,
+          publicId: result.publicId,
+
+          size: file.size,
+          type: file.type || "application/octet-stream",
+          mimeType: result.mimeType,
+
+          resourceType: result.resourceType,
+          format: result.format || "",
+          extension: result.extension || "",
+
           library: currentLibrary,
           createdAt: serverTimestamp(),
-          uploadedBy: currentUser.uid,
+          uploadedAt: serverTimestamp(),
         });
 
-        existingNames.add(nameKey);
         successCount++;
       } catch (error) {
-        console.error("PDF Upload Error:", error);
-
-        const storageId = uploadedFile?.storagePath || uploadedFile?.publicId;
-
-        if (storageId) {
-          try {
-            await deletePdfFromStorage(storageId);
-          } catch (cleanupError) {
-            console.error("Storage Cleanup Error:", cleanupError);
-          }
-        }
+        console.error("File Upload Error:", error);
 
         failedCount++;
+
+        alert(`${file.name} Upload नहीं हुई:\n${error.message}`);
       }
     }
 
-    alert(
-      "Upload Complete!\n\nSuccessful: " +
-        successCount +
-        "\nSkipped: " +
-        skippedCount +
-        "\nFailed: " +
-        failedCount,
-    );
+    alert(`Upload पूरी हुई!\n\nसफल: ${successCount}\nअसफल: ${failedCount}`);
+
+    await loadFolders();
 
     if (selectedFolderId === folderId) {
       await loadPdfs();
@@ -1705,6 +1682,495 @@ async function closePdfViewer() {
   pdfViewer.innerHTML = "";
 }
 
+// ======================================
+// FULL SCREEN EXPLORER FILE VIEWER
+// ======================================
+
+let mdlExplorerPreviewState = null;
+let mdlActivePreviewUrl = null;
+
+function enterExplorerPreview() {
+  if (!mdlExplorerPreviewState) {
+    const elements = [breadcrumbNav, folderList, pdfList];
+
+    mdlExplorerPreviewState = elements.map((element) => ({
+      element,
+      hidden: element.hidden,
+      display: element.style.display,
+    }));
+  }
+
+  [breadcrumbNav, folderList, pdfList].forEach((element) => {
+    element.hidden = true;
+  });
+
+  pdfViewer.classList.add("mdl-pdf-popup");
+  pdfViewer.style.display = "flex";
+
+  document.body.classList.add("mdl-pdf-popup-open");
+}
+
+async function leaveExplorerPreview() {
+  try {
+    await closePdfViewer();
+  } catch (error) {
+    console.warn("Viewer cleanup:", error);
+  }
+
+  if (mdlActivePreviewUrl) {
+    URL.revokeObjectURL(mdlActivePreviewUrl);
+    mdlActivePreviewUrl = null;
+  }
+
+  pdfViewer.innerHTML = "";
+  pdfViewer.style.display = "none";
+  pdfViewer.classList.remove("mdl-pdf-popup");
+
+  document.body.classList.remove("mdl-pdf-popup-open");
+
+  if (mdlExplorerPreviewState) {
+    mdlExplorerPreviewState.forEach(({ element, hidden, display }) => {
+      element.hidden = hidden;
+      element.style.display = display;
+    });
+
+    mdlExplorerPreviewState = null;
+  }
+}
+
+// ======================================
+// CREATE FULL SCREEN FILE VIEWER
+// ======================================
+
+async function showInlineMediaViewer(file, resourceType, mimeType) {
+  const publicId = file.publicId || file.storagePath;
+
+  if (!publicId) {
+    throw new Error("File ID उपलब्ध नहीं है।");
+  }
+
+  await leaveExplorerPreview();
+  enterExplorerPreview();
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "mdl-inline-file-viewer";
+
+  const header = document.createElement("div");
+  header.className = "mdl-inline-file-header";
+
+  const backButton = document.createElement("button");
+  backButton.type = "button";
+  backButton.className = "mdl-inline-back-button";
+  backButton.textContent = "← Back";
+
+  const title = document.createElement("strong");
+  title.className = "mdl-inline-file-title";
+  title.textContent = file.name || file.fileName || "File Preview";
+
+  const downloadButton = document.createElement("button");
+  downloadButton.type = "button";
+  downloadButton.className = "mdl-inline-download-button";
+  downloadButton.textContent = "⬇ Download";
+
+  header.append(backButton, title, downloadButton);
+
+  const content = document.createElement("div");
+  content.className = "mdl-inline-file-content";
+
+  wrapper.append(header, content);
+  pdfViewer.innerHTML = "";
+  pdfViewer.appendChild(wrapper);
+
+  let mediaElement = null;
+  let objectUrl = null;
+  let zoomCleanup = null;
+  let isClosed = false;
+
+  function downloadCurrentFile() {
+    if (!objectUrl) return;
+
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = file.name || file.fileName || "download";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  async function closeViewer() {
+    if (isClosed) return;
+    isClosed = true;
+
+    if (zoomCleanup) {
+      zoomCleanup();
+      zoomCleanup = null;
+    }
+
+    if (mediaElement) {
+      mediaElement.pause?.();
+      mediaElement.removeAttribute("src");
+      mediaElement.load?.();
+    }
+
+    await leaveExplorerPreview();
+
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+    }
+
+    if (mdlActivePreviewUrl) {
+      mdlActivePreviewUrl = null;
+    }
+  }
+
+  backButton.addEventListener("click", closeViewer);
+  downloadButton.addEventListener("click", downloadCurrentFile);
+
+  try {
+    const bytes = await downloadFileFromStorage(
+      publicId,
+      resourceType,
+      file.format || "",
+    );
+
+    if (isClosed || !pdfViewer.contains(wrapper)) return;
+
+    const blob = new Blob([bytes], {
+      type: mimeType || "application/octet-stream",
+    });
+
+    objectUrl = URL.createObjectURL(blob);
+    mdlActivePreviewUrl = objectUrl;
+
+    // =====================================
+    // IMAGE VIEWER WITH MOUSE + TOUCH ZOOM
+    // =====================================
+
+    if (mimeType.startsWith("image/")) {
+      content.classList.add("mdl-inline-image-content");
+
+      const stage = document.createElement("div");
+      stage.className = "mdl-image-zoom-stage";
+
+      const image = document.createElement("img");
+      image.alt = file.name || "Image";
+      image.src = objectUrl;
+      image.className = "mdl-inline-media mdl-zoomable-image";
+      image.draggable = false;
+
+      const controls = document.createElement("div");
+      controls.className = "mdl-image-zoom-controls";
+
+      const zoomOut = document.createElement("button");
+      zoomOut.type = "button";
+      zoomOut.textContent = "−";
+      zoomOut.title = "Zoom Out";
+
+      const zoomLabel = document.createElement("span");
+      zoomLabel.textContent = "100%";
+
+      const zoomIn = document.createElement("button");
+      zoomIn.type = "button";
+      zoomIn.textContent = "+";
+      zoomIn.title = "Zoom In";
+
+      const resetZoom = document.createElement("button");
+      resetZoom.type = "button";
+      resetZoom.textContent = "⟲";
+      resetZoom.title = "Reset Zoom";
+
+      controls.append(zoomOut, zoomLabel, zoomIn, resetZoom);
+      stage.appendChild(image);
+      content.append(stage, controls);
+
+      let scale = 1;
+      let translateX = 0;
+      let translateY = 0;
+
+      const MIN_ZOOM = 1;
+      const MAX_ZOOM = 6;
+
+      const pointers = new Map();
+
+      let lastPinchDistance = 0;
+      let pinchStartScale = 1;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let lastTapTime = 0;
+      let suppressClick = false;
+
+      function updateZoom() {
+        image.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+
+        zoomLabel.textContent = Math.round(scale * 100) + "%";
+
+        stage.classList.toggle("is-zoomed", scale > 1.01);
+      }
+
+      function clampZoom(value) {
+        return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+      }
+
+      function resetImageZoom() {
+        scale = 1;
+        translateX = 0;
+        translateY = 0;
+        updateZoom();
+      }
+
+      function zoomAtPoint(newScale, clientX, clientY) {
+        const oldScale = scale;
+        newScale = clampZoom(newScale);
+
+        if (newScale === oldScale) return;
+
+        const rect = stage.getBoundingClientRect();
+
+        const pointX = clientX - (rect.left + rect.width / 2);
+        const pointY = clientY - (rect.top + rect.height / 2);
+
+        const ratio = newScale / oldScale;
+
+        translateX = pointX - (pointX - translateX) * ratio;
+        translateY = pointY - (pointY - translateY) * ratio;
+
+        scale = newScale;
+        updateZoom();
+      }
+
+      function zoomBy(amount) {
+        const rect = stage.getBoundingClientRect();
+
+        zoomAtPoint(
+          scale + amount,
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+      }
+
+      // Mouse Wheel Zoom
+      function handleWheel(event) {
+        event.preventDefault();
+
+        const direction = event.deltaY < 0 ? 1 : -1;
+        const factor = direction > 0 ? 1.15 : 1 / 1.15;
+
+        zoomAtPoint(scale * factor, event.clientX, event.clientY);
+      }
+
+      // Pointer Down: Mouse Drag / Touch Pinch
+      function handlePointerDown(event) {
+        if (event.pointerType === "mouse" && event.button !== 0) {
+          return;
+        }
+
+        event.preventDefault();
+
+        stage.setPointerCapture?.(event.pointerId);
+
+        pointers.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+
+        if (pointers.size === 2) {
+          const points = [...pointers.values()];
+
+          lastPinchDistance = Math.hypot(
+            points[1].x - points[0].x,
+            points[1].y - points[0].y,
+          );
+
+          pinchStartScale = scale;
+          suppressClick = true;
+        } else {
+          lastPointerX = event.clientX;
+          lastPointerY = event.clientY;
+
+          if (event.pointerType === "touch") {
+            const now = Date.now();
+
+            if (now - lastTapTime < 300) {
+              scale > 1
+                ? resetImageZoom()
+                : zoomAtPoint(2, event.clientX, event.clientY);
+
+              lastTapTime = 0;
+              suppressClick = true;
+            } else {
+              lastTapTime = now;
+            }
+          }
+        }
+      }
+
+      // Pointer Move: Pinch Zoom / Drag
+      function handlePointerMove(event) {
+        if (!pointers.has(event.pointerId)) return;
+
+        event.preventDefault();
+
+        pointers.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+
+        if (pointers.size >= 2) {
+          const points = [...pointers.values()];
+
+          const distance = Math.hypot(
+            points[1].x - points[0].x,
+            points[1].y - points[0].y,
+          );
+
+          if (lastPinchDistance > 0) {
+            scale = clampZoom(scale * (distance / lastPinchDistance));
+
+            updateZoom();
+          }
+
+          lastPinchDistance = distance;
+          return;
+        }
+
+        if (scale > 1) {
+          const deltaX = event.clientX - lastPointerX;
+          const deltaY = event.clientY - lastPointerY;
+
+          translateX += deltaX;
+          translateY += deltaY;
+
+          updateZoom();
+        }
+
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
+      }
+
+      function handlePointerUp(event) {
+        pointers.delete(event.pointerId);
+
+        if (pointers.size < 2) {
+          lastPinchDistance = 0;
+        }
+
+        if (pointers.size === 0) {
+          setTimeout(() => {
+            suppressClick = false;
+          }, 100);
+        }
+      }
+
+      // Double Click Zoom
+      function handleDoubleClick(event) {
+        event.preventDefault();
+
+        if (scale > 1) {
+          resetImageZoom();
+        } else {
+          zoomAtPoint(2, event.clientX, event.clientY);
+        }
+      }
+
+      zoomIn.addEventListener("click", () => zoomBy(0.5));
+      zoomOut.addEventListener("click", () => zoomBy(-0.5));
+      resetZoom.addEventListener("click", resetImageZoom);
+
+      stage.addEventListener("wheel", handleWheel, {
+        passive: false,
+      });
+
+      stage.addEventListener("pointerdown", handlePointerDown);
+      stage.addEventListener("pointermove", handlePointerMove);
+      stage.addEventListener("pointerup", handlePointerUp);
+      stage.addEventListener("pointercancel", handlePointerUp);
+      stage.addEventListener("dblclick", handleDoubleClick);
+
+      image.addEventListener("click", (event) => {
+        if (suppressClick) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      });
+
+      zoomCleanup = () => {
+        stage.removeEventListener("wheel", handleWheel);
+        stage.removeEventListener("pointerdown", handlePointerDown);
+        stage.removeEventListener("pointermove", handlePointerMove);
+        stage.removeEventListener("pointerup", handlePointerUp);
+        stage.removeEventListener("pointercancel", handlePointerUp);
+        stage.removeEventListener("dblclick", handleDoubleClick);
+
+        zoomIn.removeEventListener("click", () => zoomBy(0.5));
+        zoomOut.removeEventListener("click", () => zoomBy(-0.5));
+        resetZoom.removeEventListener("click", resetImageZoom);
+
+        pointers.clear();
+      };
+
+      updateZoom();
+    } else if (mimeType.startsWith("video/")) {
+      mediaElement = document.createElement("video");
+      mediaElement.controls = true;
+      mediaElement.playsInline = true;
+      mediaElement.preload = "metadata";
+      mediaElement.src = objectUrl;
+      mediaElement.className = "mdl-inline-media";
+      content.appendChild(mediaElement);
+    } else if (mimeType.startsWith("audio/")) {
+      mediaElement = document.createElement("audio");
+      mediaElement.controls = true;
+      mediaElement.preload = "metadata";
+      mediaElement.src = objectUrl;
+      mediaElement.className = "mdl-inline-media";
+      content.appendChild(mediaElement);
+    } else if (
+      mimeType.startsWith("text/") ||
+      ["json", "xml", "javascript"].includes(
+        mimeType.split("/").pop().split(";")[0],
+      )
+    ) {
+      const textContent = document.createElement("pre");
+
+      textContent.style.cssText =
+        "width:100%;height:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#e5e7eb;";
+
+      textContent.textContent = await blob.text();
+
+      if (isClosed || !pdfViewer.contains(wrapper)) return;
+
+      content.appendChild(textContent);
+    } else {
+      const message = document.createElement("div");
+      message.className = "mdl-inline-file-message";
+
+      const heading = document.createElement("h2");
+      heading.textContent = "📄 " + (file.name || "File");
+
+      const description = document.createElement("p");
+      description.textContent =
+        "इस File का Direct Preview इस Browser में उपलब्ध नहीं है। आप इसे यहाँ से Download कर सकते हैं।";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "⬇ Download File";
+      button.addEventListener("click", downloadCurrentFile);
+
+      message.append(heading, description, button);
+      content.appendChild(message);
+    }
+  } catch (error) {
+    if (!isClosed && pdfViewer.contains(wrapper)) {
+      const message = document.createElement("div");
+      message.className = "mdl-inline-file-message";
+      message.textContent = "File खोलने में समस्या हुई: " + error.message;
+      content.appendChild(message);
+    }
+  }
+}
+
 // ==========================================
 // 27. OPEN PDF VIEWER
 // ==========================================
@@ -1724,11 +2190,8 @@ async function showPdfViewer(file) {
     return;
   }
 
-  await closePdfViewer();
-
-  pdfViewer.classList.add("mdl-pdf-popup");
-  pdfViewer.style.display = "flex";
-  document.body.classList.add("mdl-pdf-popup-open");
+  await leaveExplorerPreview();
+  enterExplorerPreview();
 
   let currentPage = 1;
   let currentRotation = 0;
@@ -1757,7 +2220,7 @@ async function showPdfViewer(file) {
         <span id="pdfPageInfo">1 / 1</span>
 
         <button id="pdfMoreButton" title="More options">⋮</button>
-        <button id="pdfClose" title="Close">✕</button>
+        <button id="pdfClose" title="Back to Folder">← Back</button>
       </div>
 
       <div id="pdfMoreMenu" class="mdl-pdf-more-menu" hidden>
@@ -1829,15 +2292,11 @@ async function showPdfViewer(file) {
 
     clearTimeout(resizeTimeout);
 
-    pdfViewer.classList.remove("mdl-pdf-popup");
-    document.body.classList.remove("mdl-pdf-popup-open");
-
     if (pdfBlobUrl) {
       URL.revokeObjectURL(pdfBlobUrl);
       pdfBlobUrl = null;
     }
-
-    closePdfViewer();
+    leaveExplorerPreview();
   }
 
   $("#pdfClose").addEventListener("click", closePopup);
@@ -2270,8 +2729,6 @@ async function showPdfViewer(file) {
 
     document.addEventListener("keydown", keyboardHandler);
 
-    document.addEventListener("keydown", keyboardHandler);
-
     resizeHandler = function () {
       if (currentPdfScale !== 1) return;
 
@@ -2281,9 +2738,6 @@ async function showPdfViewer(file) {
         renderAllPages().catch(console.error);
       }, 300);
     };
-
-    window.addEventListener("resize", resizeHandler);
-    pdfResizeHandler = resizeHandler;
 
     window.addEventListener("resize", resizeHandler);
     pdfResizeHandler = resizeHandler;
@@ -2511,8 +2965,122 @@ async function showFolderDestinationPicker(file, action = "move") {
   renderFolders();
 }
 
+// ======================================
+// FILE GRID THUMBNAIL PREVIEW
+// ======================================
+
+async function createFileGridPreview(file, options = {}) {
+  const {
+    fileName = file.name || file.fileName || "Unnamed File",
+    mimeType = file.mimeType || file.type || "",
+    extension = (
+      file.extension ||
+      fileName.split(".").pop() ||
+      ""
+    ).toLowerCase(),
+    publicId = file.publicId || file.storagePath,
+    resourceType = file.resourceType || "raw",
+  } = options;
+
+  const preview = document.createElement("div");
+  preview.className = "mdl-file-grid-preview";
+
+  // IMAGE: असली फोटो Thumbnail
+  if (mimeType.startsWith("image/") && publicId) {
+    const image = document.createElement("img");
+
+    try {
+      image.src = getPublicFileShareUrl(
+        publicId,
+        resourceType,
+        file.format || "",
+      );
+      image.alt = fileName;
+      image.loading = "lazy";
+      image.draggable = false;
+      image.className = "mdl-file-grid-thumbnail";
+
+      image.onerror = () => {
+        preview.innerHTML = '<span class="mdl-file-grid-icon">🖼️</span>';
+      };
+
+      preview.appendChild(image);
+    } catch (error) {
+      preview.innerHTML = '<span class="mdl-file-grid-icon">🖼️</span>';
+    }
+
+    return preview;
+  }
+
+  // PDF: पहले पेज का Thumbnail
+  if (
+    (mimeType === "application/pdf" || extension === "pdf") &&
+    publicId &&
+    window.pdfjsLib
+  ) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "mdl-file-grid-thumbnail";
+
+    preview.appendChild(canvas);
+
+    // PDF Thumbnail background icon
+    preview.innerHTML = '<span class="mdl-file-grid-icon">📄</span>';
+
+    try {
+      const bytes = await downloadFileFromStorage(
+        publicId,
+        resourceType,
+        file.format || "pdf",
+      );
+
+      const pdf = await window.pdfjsLib.getDocument({
+        data: bytes,
+      }).promise;
+
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale: 0.45 });
+
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      const context = canvas.getContext("2d");
+
+      await page.render({
+        canvasContext: context,
+        viewport,
+      }).promise;
+
+      preview.innerHTML = "";
+      preview.appendChild(canvas);
+
+      await pdf.destroy();
+    } catch (error) {
+      console.warn("PDF Thumbnail Error:", fileName, error);
+      preview.innerHTML = '<span class="mdl-file-grid-icon">📄</span>';
+    }
+
+    return preview;
+  }
+
+  // बाकी सभी फाइलों के लिए Type Icon
+  let icon = "📁";
+
+  if (mimeType.startsWith("video/")) icon = "🎬";
+  else if (mimeType.startsWith("audio/")) icon = "🎵";
+  else if (["xls", "xlsx", "csv"].includes(extension)) icon = "📊";
+  else if (["doc", "docx"].includes(extension)) icon = "📝";
+  else if (["ppt", "pptx"].includes(extension)) icon = "📽️";
+  else if (["zip", "rar", "7z"].includes(extension)) icon = "🗜️";
+  else if (["html", "htm"].includes(extension)) icon = "🌐";
+  else if (["js", "css", "json"].includes(extension)) icon = "💻";
+  else if (["txt", "md"].includes(extension)) icon = "📃";
+
+  preview.innerHTML = `<span class="mdl-file-grid-icon">${icon}</span>`;
+
+  return preview;
+}
 // ==========================================
-// 28. LOAD PDF LIST
+// 28. LOAD ALL FILES
 // ==========================================
 
 async function loadPdfs() {
@@ -2522,8 +3090,7 @@ async function loadPdfs() {
   }
 
   await closePdfViewer();
-
-  pdfList.innerHTML = "<p>PDF लोड हो रही हैं...</p>";
+  pdfList.innerHTML = "<p>Files लोड हो रही हैं...</p>";
 
   try {
     const filesQuery = query(
@@ -2532,20 +3099,19 @@ async function loadPdfs() {
     );
 
     const snapshot = await getDocs(filesQuery);
-
     pdfList.innerHTML = "";
 
-    // Search के अनुसार PDFs filter करो
     const matchingDocs = snapshot.docs.filter((docSnap) => {
-      const fileName = (docSnap.data().name || "").toLowerCase();
+      const data = docSnap.data();
+      const fileName = (data.name || "").toLowerCase();
 
       return !explorerSearchTerm || fileName.includes(explorerSearchTerm);
     });
 
     if (matchingDocs.length === 0) {
       pdfList.innerHTML = explorerSearchTerm
-        ? "<p>कोई Matching PDF नहीं मिली।</p>"
-        : "<p>इस Folder में अभी कोई PDF नहीं है।</p>";
+        ? "<p>कोई Matching File नहीं मिली।</p>"
+        : "<p>इस Folder में अभी कोई File नहीं है।</p>";
       return;
     }
 
@@ -2555,314 +3121,403 @@ async function loadPdfs() {
         id: docSnap.id,
       };
 
-      const card = document.createElement("div");
+      const fileName = file.name || file.fileName || "Unnamed File";
+      const mimeType = file.mimeType || file.type || "";
+      const extension =
+        file.extension || fileName.split(".").pop().toLowerCase();
 
-      card.className = "item";
+      const resourceType =
+        file.resourceType ||
+        (mimeType.startsWith("video/") || mimeType.startsWith("audio/")
+          ? "video"
+          : mimeType.startsWith("image/") || mimeType === "application/pdf"
+            ? "image"
+            : "raw");
+
+      const publicId = file.publicId || file.storagePath;
+
+      const isPdf = mimeType === "application/pdf" || extension === "pdf";
+      const isImage = mimeType.startsWith("image/");
+      const isVideo = mimeType.startsWith("video/");
+      const isAudio = mimeType.startsWith("audio/");
+
+      const card = document.createElement("div");
+      card.className = "item mdl-file-grid-card";
       card.style.marginTop = "12px";
       card.style.position = "relative";
 
-      // PDF Title
+      // FILE ICON
+      let fileIcon = "📁";
+
+      if (isPdf) fileIcon = "📄";
+      else if (isImage) fileIcon = "🖼️";
+      else if (isVideo) fileIcon = "🎬";
+      else if (isAudio) fileIcon = "🎵";
+      else if (["xls", "xlsx", "csv"].includes(extension)) fileIcon = "📊";
+      else if (["doc", "docx"].includes(extension)) fileIcon = "📝";
+      else if (["zip", "rar", "7z"].includes(extension)) fileIcon = "🗜️";
+      else if (["html", "htm"].includes(extension)) fileIcon = "🌐";
+      else if (["js", "css", "json"].includes(extension)) fileIcon = "💻";
+
+      // FILE TITLE
       const title = document.createElement("h3");
+      title.className = "mdl-file-card-title";
+      title.textContent = `${fileIcon} ${fileName}`;
 
-      title.textContent = "📄 " + (file.name || "Unnamed PDF");
+      // FILE DETAILS
+      const details = document.createElement("p");
+      details.className = "mdl-file-card-details";
+      details.textContent = `${extension.toUpperCase()} • ${formatFileSize(file.size || 0)}`;
 
-      // View Button
+      // VIEW BUTTON
       const viewButton = document.createElement("button");
-
       viewButton.type = "button";
-      viewButton.textContent = "📖 View PDF Here";
-      viewButton.style.marginTop = "10px";
+      viewButton.className = "mdl-file-view-button";
 
-      viewButton.addEventListener("click", () => {
-        showPdfViewer(file);
+      viewButton.textContent = isPdf
+        ? "View PDF Here"
+        : isImage
+          ? "🖼️ View Image"
+          : isVideo
+            ? "🎬 Play Video"
+            : isAudio
+              ? "🎵 Play Audio"
+              : "⬇️ Open / Download";
+
+      viewButton.addEventListener("click", async () => {
+        try {
+          if (!publicId) {
+            throw new Error("File ID उपलब्ध नहीं है।");
+          }
+
+          if (isPdf) {
+            await showPdfViewer(file);
+            return;
+          }
+
+          await showInlineMediaViewer(file, resourceType, mimeType);
+        } catch (error) {
+          console.error("File Open Error:", error);
+          alert("File Open Error: " + error.message);
+        }
       });
 
-      // Three Dots Menu
-      const menuWrapper = document.createElement("div");
+      // ACTIONS ROW: VIEW + THREE DOTS
+      const actionsRow = document.createElement("div");
+      actionsRow.className = "mdl-file-card-actions";
 
-      menuWrapper.style.cssText =
-        "position:relative;display:inline-block;margin:10px 0 0 10px;";
+      // THREE DOTS WRAPPER
+      const menuWrapper = document.createElement("div");
+      menuWrapper.className = "mdl-file-menu-wrapper";
 
       const menuButton = document.createElement("button");
-
       menuButton.type = "button";
+      menuButton.className = "mdl-file-menu-trigger";
       menuButton.textContent = "⋮";
-      menuButton.title = "More PDF Options";
-      menuButton.setAttribute("aria-label", "PDF Options");
+      menuButton.title = "More File Options";
+      menuButton.setAttribute("aria-label", "File Options");
+      menuButton.setAttribute("aria-expanded", "false");
 
-      menuButton.style.cssText =
-        "font-size:24px;min-width:42px;padding:5px 12px;cursor:pointer;";
-
+      // DROPDOWN
       const menu = document.createElement("div");
-
+      menu.className = "mdl-pdf-menu mdl-file-dropdown";
       menu.hidden = true;
 
-      menu.style.cssText = [
-        "position:absolute",
-        "right:0",
-        "top:100%",
-        "z-index:1000",
-        "min-width:190px",
-        "max-height:65vh",
-        "overflow-y:auto",
-        "background:var(--card-bg,#fff)",
-        "color:var(--text-color,#222)",
-        "border:1px solid var(--border-color,#ddd)",
-        "border-radius:10px",
-        "padding:6px",
-        "box-shadow:0 8px 25px rgba(0,0,0,.18)",
-      ].join(";");
-
-      menuButton.addEventListener("click", (event) => {
-        event.stopPropagation();
-
-        document.querySelectorAll(".mdl-pdf-menu").forEach((other) => {
-          if (other !== menu) {
-            other.hidden = true;
-          }
-        });
-
-        menu.hidden = !menu.hidden;
-      });
-
-      menu.classList.add("mdl-pdf-menu");
-
-      menu.addEventListener("click", (event) => {
-        event.stopPropagation();
-      });
+      function closeThisMenu() {
+        menu.hidden = true;
+        menuButton.setAttribute("aria-expanded", "false");
+        card.classList.remove("mdl-file-menu-open");
+      }
 
       function addMenuItem(label, callback, danger = false) {
         const button = document.createElement("button");
 
         button.type = "button";
+        button.className = danger
+          ? "mdl-file-menu-item danger"
+          : "mdl-file-menu-item";
+
         button.textContent = label;
 
-        button.style.cssText = [
-          "display:block",
-          "width:100%",
-          "text-align:left",
-          "padding:10px",
-          "border:0",
-          "border-radius:6px",
-          "background:transparent",
-          "color:" + (danger ? "#dc2626" : "inherit"),
-          "cursor:pointer",
-          "font-size:14px",
-        ].join(";");
+        button.addEventListener("click", async (event) => {
+          event.stopPropagation();
+          closeThisMenu();
 
-        button.addEventListener("mouseenter", () => {
-          button.style.background = "rgba(128,128,128,.13)";
-        });
-
-        button.addEventListener("mouseleave", () => {
-          button.style.background = "transparent";
-        });
-
-        button.addEventListener("click", async () => {
-          menu.hidden = true;
-          await callback();
+          try {
+            await callback();
+          } catch (error) {
+            console.error("File Menu Action Error:", error);
+            alert("Action Error: " + error.message);
+          }
         });
 
         menu.appendChild(button);
-
         return button;
       }
 
       function getShareUrl() {
-        const pdfId = file.publicId || file.storagePath;
-
-        if (!pdfId) {
-          throw new Error("PDF का Public ID उपलब्ध नहीं है।");
+        if (!publicId) {
+          throw new Error("File का Public ID उपलब्ध नहीं है।");
         }
 
-        return getPublicPdfUrl(pdfId);
+        if (isPdf) {
+          return getPublicPdfUrl(publicId);
+        }
+
+        return getPublicFileShareUrl(publicId, resourceType, file.format || "");
       }
 
-      // View PDF
-      addMenuItem("📖 View PDF", async () => {
-        await showPdfViewer(file);
+      // OPEN / CLOSE MENU
+      menuButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+
+        const shouldOpen = menu.hidden;
+
+        // पहले बाकी सभी खुले menus बंद करें
+        document.querySelectorAll(".mdl-file-dropdown").forEach((otherMenu) => {
+          otherMenu.hidden = true;
+
+          const otherCard = otherMenu.closest(".mdl-file-grid-card");
+          if (otherCard) {
+            otherCard.classList.remove("mdl-file-menu-open");
+          }
+
+          const otherTrigger = otherMenu.parentElement?.querySelector(
+            ".mdl-file-menu-trigger",
+          );
+
+          otherTrigger?.setAttribute("aria-expanded", "false");
+        });
+
+        if (shouldOpen) {
+          menu.hidden = false;
+          menuButton.setAttribute("aria-expanded", "true");
+          card.classList.add("mdl-file-menu-open");
+        } else {
+          closeThisMenu();
+        }
       });
 
-      // MOVE TO FOLDER
+      // MENU KE ANDAR CLICK PAR OUTSIDE HANDLER NA CHALE
+      menu.addEventListener("click", (event) => {
+        event.stopPropagation();
+      });
+
+      // VIEW FILE
+      addMenuItem(isPdf ? "📖 View PDF" : "👁️ View File", async () => {
+        await viewButton.click();
+      });
+
+      // MOVE
       addMenuItem("📂 Move to Folder", async () => {
         await showFolderDestinationPicker(file, "move");
       });
 
-      // COPY TO FOLDER
+      // COPY
       addMenuItem("📄 Copy to Folder", async () => {
         await showFolderDestinationPicker(file, "copy");
       });
 
-      // Share PDF
-      addMenuItem("🔗 Share PDF", async () => {
-        try {
-          const shareUrl = getShareUrl();
+      // SHARE
+      addMenuItem("🔗 Share File", async () => {
+        const shareUrl = getShareUrl();
 
-          if (navigator.share) {
+        if (navigator.share) {
+          try {
             await navigator.share({
-              title: file.name || "PDF",
-              text: "My Digital Library PDF",
+              title: fileName,
+              text: "My Digital Library File",
               url: shareUrl,
             });
-          } else if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(shareUrl);
-            alert("PDF Link Copy हो गया।");
-          } else {
-            prompt("PDF Link Copy करें:", shareUrl);
+          } catch (error) {
+            if (error.name !== "AbortError") throw error;
           }
-        } catch (error) {
-          if (error.name !== "AbortError") {
-            alert("Share Error: " + error.message);
-          }
+        } else if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+          alert("File Link Copy हो गया।");
+        } else {
+          prompt("File Link Copy करें:", shareUrl);
         }
       });
 
-      // Copy Link
+      // COPY LINK
       addMenuItem("📋 Copy Link", async () => {
-        try {
-          const shareUrl = getShareUrl();
+        const shareUrl = getShareUrl();
 
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(shareUrl);
-            alert("✓ PDF Link Copy हो गया।");
-          } else {
-            prompt("PDF Link Copy करें:", shareUrl);
-          }
-        } catch (error) {
-          alert("Link Copy नहीं हुआ: " + error.message);
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+          alert("File Link Copy हो गया।");
+        } else {
+          prompt("File Link Copy करें:", shareUrl);
         }
       });
 
-      // WhatsApp
+      // WHATSAPP
       addMenuItem("🟢 WhatsApp", async () => {
-        try {
-          const shareUrl = getShareUrl();
+        const message = fileName + "\n\n" + getShareUrl();
 
-          const message = (file.name || "PDF") + "\n\n" + shareUrl;
-
-          window.open(
-            "https://wa.me/?text=" + encodeURIComponent(message),
-            "_blank",
-            "noopener,noreferrer",
-          );
-        } catch (error) {
-          alert(error.message);
-        }
+        window.open(
+          "https://wa.me/?text=" + encodeURIComponent(message),
+          "_blank",
+          "noopener,noreferrer",
+        );
       });
 
-      // Telegram
+      // TELEGRAM
       addMenuItem("✈️ Telegram", async () => {
-        try {
-          const shareUrl = getShareUrl();
+        const shareUrl = getShareUrl();
 
-          const telegramUrl =
-            "https://t.me/share/url?url=" +
-            encodeURIComponent(shareUrl) +
-            "&text=" +
-            encodeURIComponent(file.name || "PDF");
+        const telegramUrl =
+          "https://t.me/share/url?url=" +
+          encodeURIComponent(shareUrl) +
+          "&text=" +
+          encodeURIComponent(fileName);
 
-          window.open(telegramUrl, "_blank", "noopener,noreferrer");
-        } catch (error) {
-          alert(error.message);
-        }
+        window.open(telegramUrl, "_blank", "noopener,noreferrer");
       });
 
-      // PDF Details
-      addMenuItem("ℹ️ PDF Details", async () => {
-        showPdfDetails(file);
+      // FILE DETAILS
+      addMenuItem("ℹ️ File Details", async () => {
+        alert(
+          "Name: " +
+            fileName +
+            "\nType: " +
+            (mimeType || "Unknown") +
+            "\nSize: " +
+            formatFileSize(file.size || 0) +
+            "\nFormat: " +
+            extension.toUpperCase() +
+            "\nResource: " +
+            resourceType,
+        );
       });
 
-      // Download PDF
-      addMenuItem("⬇️ Download PDF", async () => {
-        try {
-          const pdfId = file.publicId || file.storagePath;
+      // DOWNLOAD
+      addMenuItem("⬇️ Download File", async () => {
+        const bytes = await downloadFileFromStorage(
+          publicId,
+          resourceType,
+          file.format || (isPdf ? "pdf" : ""),
+        );
 
-          if (!pdfId) {
-            throw new Error("PDF ID उपलब्ध नहीं है।");
-          }
+        const blob = new Blob([bytes], {
+          type: mimeType || "application/octet-stream",
+        });
 
-          const bytes = await downloadPdfFromStorage(pdfId);
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
 
-          const blob = new Blob([bytes], {
-            type: "application/pdf",
-          });
+        link.href = objectUrl;
+        link.download = fileName;
 
-          const objectUrl = URL.createObjectURL(blob);
-          const link = document.createElement("a");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
 
-          let downloadName = file.name || "document.pdf";
-
-          if (!downloadName.toLowerCase().endsWith(".pdf")) {
-            downloadName += ".pdf";
-          }
-
-          link.href = objectUrl;
-          link.download = downloadName;
-
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-
-          setTimeout(() => {
-            URL.revokeObjectURL(objectUrl);
-          }, 30000);
-        } catch (error) {
-          alert("Download Error: " + error.message);
-        }
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
       });
 
-      // Individual PDF Delete - Owner Only
+      // DELETE - OWNER ONLY
       if (isOwner()) {
-        menu.appendChild(document.createElement("hr"));
+        const separator = document.createElement("div");
+        separator.className = "mdl-file-menu-separator";
+        menu.appendChild(separator);
 
         addMenuItem(
-          "🗑 Delete PDF",
+          "🗑 Delete File",
           async () => {
             if (
-              !confirm("क्या आप यह PDF हमेशा के लिए Delete करना चाहते हैं?")
+              !confirm(
+                `क्या आप "${fileName}" हमेशा के लिए Delete करना चाहते हैं?`,
+              )
             ) {
               return;
             }
 
-            try {
-              const pdfId = file.publicId || file.storagePath;
-
-              if (!pdfId) {
-                throw new Error("इस PDF का Cloudinary ID उपलब्ध नहीं है।");
-              }
-
-              const deleted = await deletePdfFromStorage(pdfId);
-
-              if (deleted !== true) {
-                throw new Error("Cloudinary से PDF Delete confirm नहीं हुआ।");
-              }
-
-              await deleteDoc(doc(db, "libraryFiles", docSnap.id));
-
-              await closePdfViewer();
-              await loadPdfs();
-
-              alert("PDF सफलतापूर्वक Delete हो गई।");
-            } catch (error) {
-              console.error("PDF Delete Error:", error);
-
-              alert("PDF Delete नहीं हुई: " + error.message);
+            if (!publicId) {
+              throw new Error("Cloudinary ID उपलब्ध नहीं है।");
             }
+
+            const deleted = await deleteFileFromStorage(publicId, resourceType);
+
+            if (!deleted) {
+              throw new Error("Cloudinary Delete confirm नहीं हुआ।");
+            }
+
+            await deleteDoc(doc(db, "libraryFiles", docSnap.id));
+
+            await closePdfViewer();
+            await loadPdfs();
+
+            alert("File सफलतापूर्वक Delete हो गई।");
           },
           true,
         );
       }
 
       menuWrapper.append(menuButton, menu);
+      actionsRow.append(viewButton, menuWrapper);
 
-      card.append(title, viewButton, menuWrapper);
+      // THUMBNAIL
+      const gridPreview = document.createElement("div");
+      gridPreview.className = "mdl-file-grid-preview";
+      gridPreview.innerHTML = '<span class="mdl-file-grid-icon">⏳</span>';
+
+      card.append(gridPreview, title, details, actionsRow);
 
       pdfList.appendChild(card);
-    });
-  } catch (error) {
-    console.error("PDF Loading Error:", error);
 
-    pdfList.textContent = "PDF लोड नहीं हुई: " + error.message;
+      // THUMBNAIL LOAD
+      createFileGridPreview(file, {
+        fileName,
+        mimeType,
+        extension,
+        publicId,
+        resourceType,
+      })
+        .then((preview) => {
+          if (card.isConnected) {
+            gridPreview.replaceWith(preview);
+          }
+        })
+        .catch((error) => {
+          console.warn("Grid Preview Error:", fileName, error);
+        });
+    });
+
+    // OUTSIDE CLICK: CLOSE ALL OPEN MENUS
+    // पुराने listener को हटाकर नया listener लगाएँ ताकि duplicate न हों।
+    if (window.__mdlFileMenuOutsideHandler) {
+      document.removeEventListener("click", window.__mdlFileMenuOutsideHandler);
+    }
+
+    window.__mdlFileMenuOutsideHandler = (event) => {
+      if (event.target.closest?.(".mdl-file-menu-wrapper")) {
+        return;
+      }
+
+      document
+        .querySelectorAll(".mdl-file-dropdown:not([hidden])")
+        .forEach((openMenu) => {
+          openMenu.hidden = true;
+
+          const openCard = openMenu.closest(".mdl-file-grid-card");
+          if (openCard) {
+            openCard.classList.remove("mdl-file-menu-open");
+          }
+
+          const trigger = openMenu.parentElement?.querySelector(
+            ".mdl-file-menu-trigger",
+          );
+
+          trigger?.setAttribute("aria-expanded", "false");
+        });
+    };
+
+    document.addEventListener("click", window.__mdlFileMenuOutsideHandler);
+  } catch (error) {
+    console.error("File Loading Error:", error);
+    pdfList.textContent = "Files लोड नहीं हुईं: " + error.message;
   }
 }
 
