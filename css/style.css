@@ -1,0 +1,2979 @@
+/* =====================================================================
+   MY DIGITAL LIBRARY — STRUCTURED RESPONSIVE DESIGN SYSTEM
+   ---------------------------------------------------------------------
+   ARCHITECTURE / TABLE OF CONTENTS
+   01. Design tokens and global reset
+   02. Global typography, buttons and form controls
+   03. Login screen
+   04. Dashboard header and page layout
+   05. Shared panels, cards and grids
+   06. Library controls and upload states
+   07. Folder cards and folder menus
+   08. File explorer and breadcrumbs
+   09. File grid, thumbnails and file actions
+   10. Destination folder picker
+   11. Full-screen file / media viewer
+   12. PDF viewer and PDF toolbar
+   13. Motion and accessibility
+   14. Responsive layouts
+   15. Component refinements (kept last intentionally)
+
+   IMPORTANT
+   - Existing HTML IDs and JavaScript class hooks are preserved.
+   - Later component refinements intentionally override base styles.
+   - Keep this file as the single stylesheet; do not append duplicate CSS.
+===================================================================== */
+
+/* ------------------------- THEME ------------------------- */
+:root {
+    color-scheme: light;
+    --primary: #3730a3;
+    --primary-dark: #25205b;
+    --primary-hover: #4f46e5;
+    --primary-light: #eef2ff;
+    --accent: #8b5cf6;
+    --success: #059669;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --text: #172033;
+    --muted: #718096;
+    --border: #e2e8f0;
+    --shadow: 0 8px 28px rgba(30, 41, 80, .07);
+    --shadow-hover: 0 16px 38px rgba(30, 41, 80, .12);
+    --radius: 18px;
+    --focus: 0 0 0 3px rgba(79, 70, 229, .16);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    color: var(--text);
+    background:
+        radial-gradient(circle at 5% 0%, rgba(99, 102, 241, .07), transparent 28%),
+        radial-gradient(circle at 95% 20%, rgba(139, 92, 246, .06), transparent 25%),
+        var(--bg);
+    font-family: Inter, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.mdl-pdf-popup-open {
+    overflow: hidden !important;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    min-height: 36px;
+    padding: 9px 14px;
+    color: #374151;
+    background: #f8fafc;
+    border: 1px solid #dbe2ea;
+    border-radius: 9px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    outline: none;
+    transition: background .2s ease, color .2s ease, border-color .2s ease,
+        box-shadow .2s ease, transform .2s ease;
+}
+
+button:hover:not(:disabled) {
+    color: #fff;
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, .18);
+    transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+    transform: scale(.98);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+    outline: 3px solid rgba(99, 102, 241, .25);
+    outline-offset: 2px;
+}
+
+button:disabled {
+    color: #9ca3af;
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: .7;
+    transform: none;
+}
+
+a {
+    color: inherit;
+}
+
+/* ---------------------- LOGIN SCREEN --------------------- */
+/* Login layout is scoped so it cannot break the dashboard. */
+body:has(.login-container) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #f8f3e9, #e9dfcc);
+}
+
+.login-container {
+    width: 100%;
+    max-width: 420px;
+    padding: 38px 30px;
+    text-align: center;
+    background: #fff;
+    border: 1px solid rgba(86, 59, 18, .08);
+    border-radius: 20px;
+    box-shadow: 0 16px 45px rgba(86, 59, 18, .13);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 75px;
+    height: 75px;
+    margin: 0 auto 18px;
+    color: #f5d58b;
+    background: #563b12;
+    border-radius: 20px;
+    font-size: 36px;
+}
+
+.login-container h1 {
+    margin: 0 0 9px;
+    color: #563b12;
+    font-size: 25px;
+}
+
+.subtitle {
+    margin: 0 0 30px;
+    color: #777;
+    font-size: 14px;
+}
+
+.form-group {
+    margin-bottom: 18px;
+    text-align: left;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #563b12;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.login-container input {
+    width: 100%;
+    min-height: 46px;
+    padding: 13px 14px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    outline: none;
+    font-size: 15px;
+}
+
+.login-container input:focus {
+    border-color: #a77a2e;
+    box-shadow: 0 0 0 3px rgba(167, 122, 46, .12);
+}
+
+.login-container button {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 8px;
+    color: #fff;
+    background: #563b12;
+    border: 0;
+    font-size: 15px;
+}
+
+.login-container button:hover:not(:disabled) {
+    background: #76521e;
+}
+
+.footer {
+    margin-top: 25px;
+    color: #999;
+    font-size: 12px;
+}
+
+/* ---------------------- DASHBOARD HEADER ----------------- */
+.main-header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 100px;
+    padding: 18px clamp(18px, 5vw, 65px);
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(115deg, #111c42, #26377d 58%, #5140a5);
+    box-shadow: 0 8px 28px rgba(20, 30, 75, .18);
+}
+
+.main-header::before,
+.main-header::after {
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.main-header::before {
+    top: -190px;
+    right: 12%;
+    width: 260px;
+    height: 260px;
+}
+
+.main-header::after {
+    right: 28%;
+    bottom: -145px;
+    width: 180px;
+    height: 180px;
+}
+
+.profile-section {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.profile-photo {
+    flex: 0 0 auto;
+    width: 66px;
+    height: 66px;
+    object-fit: cover;
+    object-position: center 25%;
+    border: 2px solid rgba(255, 255, 255, .7);
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .2);
+    transition: transform .25s ease;
+}
+
+.profile-photo:hover {
+    transform: scale(1.05) rotate(-2deg);
+}
+
+.profile-info {
+    min-width: 0;
+}
+
+.profile-info h2 {
+    margin: 0 0 5px;
+    font-size: clamp(18px, 2.2vw, 24px);
+    font-weight: 800;
+    letter-spacing: -.6px;
+}
+
+.profile-info p {
+    margin: 0;
+    color: #d8defd;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.logout-btn {
+    position: relative;
+    z-index: 1;
+    padding: 11px 19px;
+    color: #dc2626;
+    background: #fff5f5;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, .12);
+}
+
+.logout-btn:hover:not(:disabled) {
+    color: #fff;
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+/* ------------------------- MAIN -------------------------- */
+main {
+    width: min(1320px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 32px 0 65px;
+}
+
+#dashboardContent {
+    background: transparent;
+}
+
+.welcome {
+    position: relative;
+    margin-bottom: 23px;
+    padding: clamp(22px, 4vw, 36px);
+    overflow: hidden;
+    background: linear-gradient(115deg, #fff, #f1f0ff);
+    border: 1px solid #e6e8fb;
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    animation: rise .5s ease both;
+}
+
+.welcome::after {
+    position: absolute;
+    top: 12px;
+    right: 35px;
+    color: rgba(99, 102, 241, .13);
+    content: "✦";
+    font-size: 100px;
+    pointer-events: none;
+}
+
+.welcome h1 {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 10px;
+    color: #242d70;
+    font-size: clamp(23px, 3.5vw, 32px);
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.welcome p {
+    position: relative;
+    z-index: 1;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+#userEmail {
+    color: #5144a0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* --------------------- COMMON PANELS --------------------- */
+.item {
+    min-width: 0;
+    padding: clamp(18px, 3vw, 26px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: box-shadow .25s ease, border-color .25s ease;
+}
+
+.item:hover {
+    border-color: #d8dafa;
+    box-shadow: var(--shadow-hover);
+}
+
+.item h2 {
+    margin: 0 0 19px;
+    color: #25316a;
+    font-size: clamp(18px, 2vw, 21px);
+    font-weight: 800;
+    letter-spacing: -.4px;
+}
+
+.item h3 {
+    margin: 0 0 12px;
+    color: #29365f;
+    font-size: 15px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.item p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 17px;
+}
+
+/* -------------------------- INPUTS ----------------------- */
+input:not([type="file"]):not([type="checkbox"]),
+select,
+textarea {
+    max-width: 100%;
+    min-height: 43px;
+    padding: 11px 13px;
+    color: var(--text);
+    background: #fff;
+    border: 1px solid #dfe3ee;
+    border-radius: 11px;
+    font-size: 13px;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #a0a8b9;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #8176e9;
+    outline: none;
+    box-shadow: var(--focus);
+}
+
+input[type="file"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: 12px;
+    color: #64708a;
+    background: #f8f9ff;
+    border: 1px dashed #c7cce0;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    padding: 9px 13px;
+    color: #fff;
+    background: #4540a5;
+    border: 0;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* -------------------- LIBRARY CONTROLS ------------------- */
+#originalBtn,
+#subjectBtn {
+    min-width: 145px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 700;
+}
+
+#originalBtn.active,
+#subjectBtn.active,
+#originalBtn.selected,
+#subjectBtn.selected {
+    color: #4338ca;
+    background: #eef2ff;
+    border-color: #a5b4fc;
+}
+
+#newFolderName {
+    min-width: 0 !important;
+}
+
+#folderMessage {
+    min-height: 20px;
+    margin: 10px 0;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+#driveStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 13px;
+    color: #08764f !important;
+    background: #effcf6;
+    border: 1px solid #bcebd8;
+    border-radius: 30px;
+    font-size: 12px !important;
+    font-weight: 700;
+}
+
+#uploadMessage {
+    min-height: 20px;
+    margin: 12px 0 0;
+    font-size: 13px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+#uploadPdfBtn {
+    min-width: 145px;
+    color: #4338ca;
+    background: #eef2ff;
+    border-color: #c7d2fe;
+}
+
+#uploadPdfBtn:hover:not(:disabled) {
+    color: #fff;
+    background: #4f46e5;
+    border-color: #4338ca;
+}
+
+#uploadProgress {
+    width: 100%;
+    max-width: 500px;
+    height: 9px;
+    margin-top: 12px;
+    overflow: hidden;
+    appearance: none;
+    background: #e8eaf6;
+    border-radius: 30px;
+}
+
+#uploadProgress::-webkit-progress-bar {
+    background: #e8eaf6;
+    border-radius: 30px;
+}
+
+#uploadProgress::-webkit-progress-value {
+    background: linear-gradient(90deg, #4f46e5, #8b5cf6);
+    border-radius: 30px;
+}
+
+#uploadProgress::-moz-progress-bar {
+    background: linear-gradient(90deg, #4f46e5, #8b5cf6);
+    border-radius: 30px;
+}
+
+#uploadProgressText {
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+/* ----------------------- FOLDER GRID --------------------- */
+#folderList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    align-items: stretch;
+    gap: 22px;
+    margin-top: 15px;
+    padding: 18px 4px;
+}
+
+#folderList .item {
+    position: relative;
+    min-height: 130px;
+    padding: 21px;
+    overflow: hidden;
+    background: linear-gradient(145deg, #fff, #f8f8ff);
+    border-radius: 17px;
+    cursor: pointer;
+    animation: rise .4s ease both;
+}
+
+#folderList .item::before {
+    display: block;
+    margin-bottom: 13px;
+    content: "📁";
+    font-size: 30px;
+    transition: transform .25s ease;
+}
+
+#folderList .item:hover {
+    background: linear-gradient(145deg, #fff, #f0efff);
+    border-color: #aaa8f5;
+    transform: translateY(-4px);
+}
+
+#folderList .item:hover::before {
+    transform: scale(1.1) rotate(-5deg);
+}
+
+#folderList .item h3 {
+    margin: 0 0 7px;
+    font-size: 15px;
+}
+
+/* Premium folder cards (when rendered by dashboard.js) */
+.mdl-folder-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 255px;
+    padding: 0 !important;
+    overflow: hidden;
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 5px 16px rgba(30, 41, 59, .07);
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+.mdl-folder-card:hover {
+    border-color: #8b5cf6 !important;
+    box-shadow: 0 15px 32px rgba(79, 70, 229, .17);
+    transform: translateY(-5px);
+}
+
+.mdl-folder-image {
+    display: block;
+    width: 100% !important;
+    height: 155px !important;
+    min-height: 155px;
+    object-fit: cover !important;
+    object-position: center;
+    background: #e9edfa;
+    border-radius: 0 !important;
+    transition: transform .4s ease;
+}
+
+.mdl-folder-card:hover .mdl-folder-image {
+    transform: scale(1.04);
+}
+
+.mdl-folder-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 17px 16px 18px;
+    background: #fff;
+}
+
+.mdl-folder-name {
+    margin: 0 !important;
+    color: #1e1b4b !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.mdl-folder-subtitle {
+    margin: 0 !important;
+    color: #64748b !important;
+    font-size: 13px !important;
+    font-weight: 600;
+}
+
+.mdl-folder-menu-wrap {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+}
+
+.mdl-folder-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    color: #312e81;
+    background: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .12);
+    font-size: 23px;
+    font-weight: 900;
+}
+
+.mdl-folder-dots:hover {
+    color: #fff;
+    background: #4f46e5;
+}
+
+.mdl-folder-menu {
+    position: absolute;
+    top: 44px;
+    right: 0;
+    z-index: 20;
+    min-width: 190px;
+    padding: 7px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 13px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, .16);
+}
+
+.mdl-folder-menu button {
+    width: 100%;
+    padding: 11px 12px;
+    color: #1e293b;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    text-align: left;
+    font-weight: 650;
+}
+
+.mdl-folder-menu button:hover {
+    color: #4338ca;
+    background: #eef2ff;
+}
+
+.mdl-folder-menu button.mdl-folder-delete {
+    color: #dc2626;
+}
+
+#mdlBreadcrumb {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 13px !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+}
+
+/* ------------------------- FILE LIST --------------------- */
+#pdfList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    min-width: 0;
+    margin-top: 22px;
+}
+
+#pdfList:empty {
+    display: block;
+}
+
+#pdfList>.item {
+    min-width: 0;
+    padding: 17px;
+    border-radius: 15px;
+}
+
+#pdfList h3,
+#pdfList button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+#pdfList [role="menu"],
+#pdfList .pdf-menu,
+#pdfList .dropdown-menu {
+    z-index: 30;
+    max-width: min(230px, calc(100vw - 35px));
+}
+
+/* --------------------- FILE EXPLORER --------------------- */
+#mdlFolderExplorer {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    padding: 22px;
+    color: #172033;
+    background: #f5f7fc;
+}
+
+.mdl-explorer-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 18px;
+    margin-bottom: 22px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, .05);
+}
+
+.mdl-explorer-title {
+    flex: 1;
+    min-width: 0;
+    color: #25205b;
+    font-size: 21px;
+    font-weight: 850;
+}
+
+.mdl-explorer-back,
+.mdl-explorer-home {
+    padding: 10px 17px;
+    color: #fff;
+    background: #4f46e5;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 750;
+}
+
+.mdl-explorer-back:hover,
+.mdl-explorer-home:hover {
+    background: #312e81;
+}
+
+.mdl-explorer-section-title {
+    margin: 22px 0 10px;
+    color: #25205b;
+    font-size: 19px;
+    font-weight: 850;
+}
+
+#mdlFolderExplorer #folderList {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 18px;
+    padding: 10px 0;
+}
+
+#mdlFolderExplorer #pdfList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 15px;
+    padding: 10px 0;
+}
+
+#mdlFolderExplorer #pdfList .item {
+    min-width: 0;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .05);
+}
+
+#mdlFolderExplorer #pdfList h3 {
+    color: #25205b;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+#mdlFolderExplorer #mdlBreadcrumb {
+    margin: 0 0 20px;
+    background: #fff !important;
+}
+
+#mdlFolderExplorer #pdfViewer {
+    margin-top: 20px;
+}
+
+.mdl-explorer-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    color: #4338ca;
+    background: #eef2ff;
+    border: 0;
+    border-radius: 11px;
+    font-size: 27px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.mdl-explorer-more:hover {
+    color: #fff;
+    background: #4338ca;
+}
+
+.mdl-explorer-context-menu {
+    position: absolute;
+    z-index: 99999;
+    width: 200px;
+    min-width: 180px;
+    padding: 7px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .18);
+}
+
+.mdl-explorer-context-menu[hidden] {
+    display: none !important;
+}
+
+.mdl-explorer-context-menu button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    color: #25205b;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.mdl-explorer-context-menu button:hover {
+    color: #4338ca;
+    background: #eef2ff;
+}
+
+.mdl-explorer-search {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin: 0 0 22px;
+    padding: 12px 16px;
+    color: #1e293b;
+    background: #fff;
+    border: 1px solid #dbe2f0;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+    font-size: 15px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.mdl-explorer-search:focus {
+    border-color: #5145e5;
+    box-shadow: 0 0 0 3px rgba(81, 69, 229, .12);
+}
+
+.mdl-explorer-search::placeholder {
+    color: #94a3b8;
+}
+
+/* ---------------- DESTINATION FOLDER PICKER -------------- */
+.mdl-destination-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    background: rgba(15, 23, 42, .55);
+    backdrop-filter: blur(4px);
+}
+
+.mdl-destination-popup {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 20px 70px rgba(0, 0, 0, .25);
+}
+
+.mdl-destination-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.mdl-destination-header h2 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 19px;
+}
+
+.mdl-destination-header p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.mdl-destination-close {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: #334155;
+    background: #f1f5f9;
+    border: 0;
+    border-radius: 50%;
+    font-size: 25px;
+}
+
+.mdl-destination-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13px;
+}
+
+.mdl-destination-breadcrumb button {
+    padding: 4px;
+    color: #4f46e5;
+    background: transparent;
+    border: 0;
+    font-weight: 600;
+}
+
+.mdl-destination-list {
+    min-height: 180px;
+    max-height: 48vh;
+    padding: 10px;
+    overflow-y: auto;
+}
+
+.mdl-destination-folder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 12px;
+    color: #1e293b;
+    background: #fff;
+    border: 0;
+    border-radius: 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.mdl-destination-folder:hover {
+    background: #eef2ff;
+}
+
+.mdl-destination-folder-icon {
+    font-size: 25px;
+}
+
+.mdl-destination-folder-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mdl-destination-folder-arrow {
+    color: #64748b;
+    font-size: 25px;
+}
+
+.mdl-destination-empty {
+    padding: 35px 10px;
+    color: #94a3b8;
+    text-align: center;
+    font-size: 14px;
+}
+
+.mdl-destination-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 15px 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.mdl-destination-footer button {
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+.mdl-destination-cancel {
+    color: #334155;
+    background: #f1f5f9;
+}
+
+.mdl-destination-confirm {
+    color: #fff;
+    background: #4f46e5;
+}
+
+.mdl-destination-confirm:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+/* --------------------- INLINE FILE VIEWER ---------------- */
+.mdl-inline-file-viewer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    color: #fff;
+    background: #111827;
+    border-radius: 12px;
+}
+
+.mdl-inline-file-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 8px 14px;
+    color: #fff;
+    background: #1f2937;
+    border-bottom: 1px solid #374151;
+    box-sizing: border-box;
+}
+
+.mdl-inline-back-button,
+.mdl-inline-download-button {
+    flex: 0 0 auto;
+    padding: 10px 13px;
+    color: #fff;
+    background: #374151;
+    border: 0;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.mdl-inline-file-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: inherit;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mdl-inline-file-content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px;
+    overflow: auto;
+    box-sizing: border-box;
+    background: #111;
+}
+
+.mdl-inline-media {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.mdl-inline-file-content img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 3px;
+    box-shadow: 0 5px 35px rgba(0, 0, 0, .6);
+}
+
+.mdl-inline-file-content video {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.mdl-inline-file-content audio {
+    width: min(600px, 100%);
+}
+
+.mdl-inline-file-message {
+    max-width: 520px;
+    padding: 25px;
+    color: #e5e7eb;
+    text-align: center;
+    line-height: 1.7;
+}
+
+.mdl-inline-file-message button {
+    margin-top: 15px;
+    padding: 12px 20px;
+    color: #fff;
+    background: #4f46e5;
+    border: 0;
+    border-radius: 9px;
+}
+
+/* Full-screen mode shared by PDF, image, audio and video viewer */
+#pdfViewer.mdl-pdf-popup {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1000000 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-width: none !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #111827 !important;
+}
+
+#pdfViewer .mdl-inline-file-viewer {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    border-radius: 0;
+}
+
+#pdfViewer .mdl-inline-file-header {
+    min-height: 58px;
+    padding: 8px 18px;
+    background: #1c1c1c;
+    border-bottom-color: #383838;
+}
+
+#pdfViewer .mdl-inline-file-header button {
+    padding: 10px 16px;
+    color: #fff;
+    background: #303030;
+    border: 1px solid #555;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+#pdfViewer .mdl-inline-file-header button:hover {
+    background: #505050;
+}
+
+#pdfViewer .mdl-inline-file-header span,
+#pdfViewer .mdl-inline-file-header strong {
+    overflow: hidden;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#pdfViewer .mdl-inline-file-content {
+    width: 100%;
+    padding: 20px;
+}
+
+#pdfViewer .mdl-inline-media {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+#pdfViewer img.mdl-inline-media {
+    width: auto;
+    height: auto;
+}
+
+#pdfViewer video.mdl-inline-media {
+    width: 100%;
+    height: 100%;
+}
+
+#pdfViewer audio.mdl-inline-media {
+    width: min(600px, 100%);
+}
+
+/* -------------------------- PDF VIEWER ------------------- */
+/* The existing PDF markup may use either .mdl-pdf-header or
+   .mdl-pdf-topbar; both are styled to preserve compatibility. */
+#pdfApp {
+    width: 100%;
+    margin-top: 22px;
+    overflow: hidden;
+    color: #fff;
+    background: #323639;
+    border-radius: 16px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .2);
+}
+
+#pdfApp .pdf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 15px 18px;
+    background: #202124;
+}
+
+#pdfApp #pdfTitle {
+    min-width: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+#pdfApp .pdf-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 12px;
+    background: #292a2d;
+}
+
+#pdfApp button {
+    min-height: 36px;
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+#pdfApp .pdf-close {
+    color: #fff;
+    background: #dc4545;
+    border-color: #dc4545;
+}
+
+#pdfStatus {
+    padding: 10px;
+    background: #383b3e;
+    text-align: center;
+    font-size: 12px;
+}
+
+#pdfCanvasArea {
+    width: 100%;
+    height: 75vh;
+    min-height: 350px;
+    padding: 16px 8px;
+    overflow: auto;
+    background: #525659;
+    overscroll-behavior: contain;
+}
+
+#pdfPages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+}
+
+.pdf-page-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, .25);
+    scroll-margin-top: 10px;
+}
+
+.pdf-page-label {
+    padding: 4px;
+    color: #555;
+    background: #f1f1f1;
+    font-size: 11px;
+}
+
+.pdf-page-canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    background: #fff;
+}
+
+#pdfApp:fullscreen {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+}
+
+#pdfApp:fullscreen #pdfCanvasArea {
+    flex: 1;
+    height: auto;
+}
+
+/* New full-screen PDF shell */
+#pdfViewer .mdl-pdf-app,
+.mdl-pdf-app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    color: #1e293b;
+    background: #e5e7eb;
+}
+
+.mdl-pdf-header {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 55px;
+    gap: 12px;
+    padding: 0 16px;
+    background: #fff;
+    border-bottom: 1px solid #ddd;
+}
+
+.mdl-pdf-title,
+.mdl-pdf-file-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.mdl-pdf-title strong,
+.mdl-pdf-file-title strong {
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mdl-pdf-header-actions,
+.mdl-pdf-top-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.mdl-pdf-header-actions button,
+.mdl-pdf-top-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    background: #f1f5f9;
+    border: 0;
+    border-radius: 8px;
+    font-size: 18px;
+}
+
+#pdfClose {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.mdl-pdf-more-menu {
+    position: absolute;
+    top: 48px;
+    right: 48px;
+    z-index: 20;
+    width: 225px;
+    max-height: 75vh;
+    padding: 6px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, .18);
+}
+
+.mdl-pdf-more-menu[hidden],
+.mdl-pdf-search-panel[hidden] {
+    display: none !important;
+}
+
+.mdl-pdf-more-menu button {
+    display: block;
+    width: 100%;
+    padding: 11px 12px;
+    color: #334155;
+    background: #fff;
+    border: 0;
+    border-radius: 7px;
+    text-align: left;
+    font-size: 13px;
+}
+
+.mdl-pdf-more-menu button:hover {
+    color: #4338ca;
+    background: #eef2ff;
+}
+
+.mdl-pdf-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-height: 50px;
+    padding: 7px 12px;
+    background: #f8fafc;
+    border-bottom: 1px solid #dbe1e8;
+}
+
+.mdl-pdf-tool-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.mdl-pdf-tool-group button {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 5px 10px;
+    color: #334155;
+    background: #fff;
+    border: 1px solid #dbe1e8;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.mdl-pdf-tool-group button:hover,
+.mdl-pdf-top-actions button:hover,
+.mdl-pdf-header-actions button:hover {
+    color: #4338ca;
+    background: #e0e7ff;
+}
+
+#pdfPageNumber {
+    width: 48px;
+    height: 31px;
+    min-height: 31px;
+    padding: 3px;
+    text-align: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+#pdfZoomLabel {
+    min-width: 45px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.mdl-pdf-searchbar,
+.mdl-pdf-search-panel {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 43px;
+    padding: 6px 14px;
+    background: #fff;
+    border-bottom: 1px solid #dbe1e8;
+}
+
+.mdl-pdf-searchbar input,
+.mdl-pdf-search-panel input {
+    width: 240px;
+    max-width: 55%;
+    min-height: 30px;
+    height: 30px;
+    padding: 5px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+}
+
+.mdl-pdf-searchbar button,
+.mdl-pdf-search-panel button {
+    width: 34px;
+    min-width: 31px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0;
+    background: #f8fafc;
+    border: 1px solid #dbe1e8;
+    border-radius: 6px;
+}
+
+#pdfSearchStatus {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.mdl-pdf-status {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    color: #4338ca;
+    background: #eef2ff;
+    text-align: center;
+    font-size: 12px;
+}
+
+.mdl-pdf-canvas-area {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    padding: 12px 8px;
+    overflow: auto;
+    background: #dfe3e8;
+    scroll-behavior: smooth;
+}
+
+#pdfViewer .mdl-pdf-canvas-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.mdl-pdf-canvas-area #pdfPages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.mdl-pdf-canvas-area .pdf-page-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    scroll-margin-top: 8px;
+}
+
+.mdl-pdf-canvas-area .pdf-page-label {
+    color: #475569;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.mdl-pdf-canvas-area .pdf-page-canvas {
+    display: block;
+    max-width: none;
+    background: #fff;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, .18);
+}
+
+.mdl-pdf-footer,
+.mdl-pdf-bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    gap: 9px;
+    min-height: 43px;
+    padding: 5px 14px;
+    color: #64748b;
+    background: #fff;
+    border-top: 1px solid #dbe1e8;
+    font-size: 11px;
+}
+
+.mdl-pdf-footer button {
+    width: 32px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0;
+    background: #f8fafc;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 18px;
+}
+
+.mdl-pdf-footer input {
+    width: 45px;
+    height: 29px;
+    min-height: 29px;
+    padding: 2px;
+    text-align: center;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+/* Legacy PDF popup header/body names retained */
+#pdfViewer.mdl-pdf-popup .mdl-pdf-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+    gap: 12px;
+    min-height: 58px;
+    padding: 8px 18px;
+    background: #fff;
+    border-bottom: 1px solid #dbe1e8;
+}
+
+.mdl-pdf-popup-title {
+    overflow: hidden;
+    color: #1e293b;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mdl-pdf-popup-close {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    color: #b91c1c;
+    background: #fee2e2;
+    border: 0;
+    border-radius: 9px;
+    font-size: 23px;
+}
+
+#pdfViewer.mdl-pdf-popup .mdl-pdf-popup-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    min-height: 0;
+    padding: 20px;
+    overflow: auto;
+}
+
+#pdfViewer.mdl-pdf-popup .mdl-pdf-popup-body canvas {
+    max-width: 100%;
+    height: auto;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+}
+
+/* ----------------------- ANIMATIONS ---------------------- */
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ----------------------- RESPONSIVE ---------------------- */
+@media (max-width: 900px) {
+    main {
+        width: calc(100% - 36px);
+        padding-top: 24px;
+    }
+
+    #pdfList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .mdl-pdf-topbar {
+        min-height: 49px;
+        padding: 6px 10px;
+    }
+
+    .mdl-pdf-file-title strong {
+        font-size: 13px;
+    }
+
+    .mdl-pdf-toolbar {
+        justify-content: flex-start;
+        gap: 7px;
+        padding: 7px;
+    }
+
+    .mdl-pdf-tool-group {
+        gap: 3px;
+    }
+
+    .mdl-pdf-tool-group button {
+        min-width: 30px;
+        min-height: 32px;
+        padding: 4px 7px;
+        font-size: 12px;
+    }
+
+    .mdl-pdf-searchbar input,
+    .mdl-pdf-search-panel input {
+        flex: 1;
+        width: auto;
+        max-width: none;
+    }
+
+    .mdl-pdf-canvas-area {
+        padding: 8px 4px;
+    }
+
+    .mdl-pdf-canvas-area .pdf-page-canvas {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    .login-container {
+        padding: 30px 22px;
+    }
+
+    .main-header {
+        min-height: 82px;
+        gap: 10px;
+        padding: 13px 15px;
+    }
+
+    .profile-section {
+        gap: 11px;
+    }
+
+    .profile-photo {
+        width: 49px;
+        height: 49px;
+        border-radius: 15px;
+    }
+
+    .profile-info h2 {
+        font-size: 16px;
+        letter-spacing: -.4px;
+    }
+
+    .profile-info p {
+        max-width: 205px;
+        font-size: 10px;
+    }
+
+    .logout-btn {
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 11px;
+    }
+
+    main {
+        width: calc(100% - 24px);
+        padding: 17px 0 40px;
+    }
+
+    .welcome {
+        margin-bottom: 15px;
+        padding: 21px 18px;
+        border-radius: 17px;
+    }
+
+    .welcome h1 {
+        font-size: 23px;
+    }
+
+    .welcome p {
+        font-size: 12px;
+    }
+
+    .welcome::after {
+        right: 10px;
+        font-size: 75px;
+    }
+
+    .item {
+        padding: 17px;
+        border-radius: 16px;
+    }
+
+    .item h2 {
+        margin-bottom: 15px;
+        font-size: 18px;
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #folderList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 12px 2px;
+    }
+
+    #folderList .item {
+        min-height: 110px;
+        padding: 14px;
+    }
+
+    #folderList .item::before {
+        font-size: 25px;
+    }
+
+    #folderList .item h3 {
+        font-size: 13px;
+    }
+
+    .mdl-folder-card {
+        min-height: 205px;
+        border-radius: 15px !important;
+    }
+
+    .mdl-folder-image {
+        height: 115px !important;
+        min-height: 115px;
+    }
+
+    .mdl-folder-info {
+        gap: 6px;
+        padding: 12px 11px 14px;
+    }
+
+    .mdl-folder-name {
+        font-size: 14px !important;
+    }
+
+    .mdl-folder-subtitle {
+        font-size: 11px !important;
+    }
+
+    .mdl-folder-dots {
+        width: 32px;
+        height: 32px;
+        font-size: 20px;
+    }
+
+    #newFolderName {
+        flex: 1 1 100% !important;
+        width: 100%;
+    }
+
+    button {
+        min-height: 34px;
+        padding: 8px 10px;
+        font-size: 11px;
+        border-radius: 8px;
+    }
+
+    #originalBtn,
+    #subjectBtn {
+        flex: 1;
+        min-width: 0;
+        padding: 7px 13px;
+    }
+
+    #pdfList {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 11px;
+    }
+
+    #pdfList>.item {
+        padding: 15px;
+    }
+
+    #pdfApp {
+        border-radius: 11px;
+    }
+
+    #pdfApp .pdf-header {
+        padding: 11px;
+    }
+
+    #pdfApp #pdfTitle {
+        font-size: 12px;
+    }
+
+    #pdfApp .pdf-toolbar {
+        gap: 6px;
+        padding: 9px 5px;
+    }
+
+    #pdfApp button {
+        padding: 8px 9px;
+        font-size: 11px;
+    }
+
+    #pdfCanvasArea {
+        height: 70vh;
+        min-height: 280px;
+        padding: 8px 3px;
+    }
+
+    #pdfPages {
+        gap: 12px;
+    }
+
+    #mdlFolderExplorer {
+        padding: 12px;
+    }
+
+    .mdl-explorer-toolbar {
+        gap: 7px;
+        padding: 11px;
+    }
+
+    .mdl-explorer-title {
+        font-size: 16px;
+    }
+
+    .mdl-explorer-back,
+    .mdl-explorer-home {
+        padding: 9px 11px;
+        font-size: 12px;
+    }
+
+    #mdlFolderExplorer #folderList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #mdlFolderExplorer #pdfList {
+        grid-template-columns: 1fr;
+    }
+
+    .mdl-explorer-search {
+        min-height: 46px;
+        margin-bottom: 16px;
+        font-size: 14px;
+    }
+
+    .mdl-inline-file-viewer {
+        min-height: 75vh;
+        border-radius: 0;
+    }
+
+    .mdl-inline-file-header {
+        gap: 7px;
+        padding: 7px;
+    }
+
+    .mdl-inline-back-button,
+    .mdl-inline-download-button {
+        padding: 9px;
+        font-size: 13px;
+    }
+
+    .mdl-inline-file-content {
+        padding: 5px;
+    }
+
+    .mdl-inline-media {
+        max-height: 80vh;
+    }
+
+    #pdfViewer .mdl-inline-file-header {
+        min-height: 54px;
+        gap: 8px;
+        padding: 7px 9px;
+    }
+
+    #pdfViewer .mdl-inline-file-header button {
+        padding: 9px 11px;
+        font-size: 12px;
+    }
+
+    #pdfViewer .mdl-inline-file-content {
+        padding: 8px;
+    }
+
+    .mdl-pdf-header {
+        flex-basis: 50px;
+        padding: 0 9px;
+    }
+
+    .mdl-pdf-title strong {
+        font-size: 12px;
+    }
+
+    .mdl-pdf-header-actions {
+        gap: 7px;
+    }
+
+    .mdl-pdf-header-actions button,
+    .mdl-pdf-top-actions button {
+        width: 33px;
+        height: 33px;
+    }
+
+    .mdl-pdf-canvas-area {
+        padding: 5px 2px;
+    }
+
+    #pdfViewer.mdl-pdf-popup .mdl-pdf-popup-header {
+        min-height: 52px;
+        padding: 7px 12px;
+    }
+
+    #pdfViewer.mdl-pdf-popup .mdl-pdf-popup-body {
+        padding: 8px;
+    }
+
+    .mdl-destination-popup {
+        max-height: 90vh;
+        border-radius: 15px;
+    }
+
+    .mdl-destination-footer button {
+        flex: 1;
+        padding: 12px 8px;
+    }
+
+    button:hover:not(:disabled) {
+        transform: none;
+    }
+}
+
+@media (max-width: 500px) {
+    .mdl-destination-popup {
+        max-height: 90vh;
+    }
+}
+
+@media (max-width: 360px) {
+    .profile-info h2 {
+        font-size: 14px;
+    }
+
+    .profile-info p {
+        max-width: 155px;
+    }
+
+    .logout-btn {
+        padding: 9px;
+        font-size: 10px;
+    }
+
+    .grid,
+    #folderList {
+        grid-template-columns: 1fr;
+    }
+
+    .mdl-folder-image {
+        height: 160px !important;
+    }
+}
+
+/* -------------------- ACCESSIBILITY ---------------------- */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+
+
+/* ---------------------------------------------------------------------
+   15A. FILE GRID AND THUMBNAIL REFINEMENTS
+   --------------------------------------------------------------------- */
+
+#pdfList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 16px;
+    align-items: stretch;
+    width: 100%;
+}
+
+#pdfList .mdl-file-grid-card {
+    min-width: 0;
+    margin: 0 !important;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+    border-radius: 14px;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+#pdfList .mdl-file-grid-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .12);
+}
+
+.mdl-file-grid-preview {
+    width: 100%;
+    height: 145px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(128, 128, 128, .09);
+    margin-bottom: 10px;
+}
+
+.mdl-file-grid-thumbnail {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.mdl-file-grid-icon {
+    font-size: 55px;
+    line-height: 1;
+}
+
+#pdfList .mdl-file-grid-card h3 {
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    margin: 5px 0;
+}
+
+#pdfList .mdl-file-grid-card p {
+    font-size: 12px;
+    margin: 4px 0;
+}
+
+#pdfList .mdl-file-grid-card>button {
+    width: 100%;
+    margin-top: auto;
+    padding: 9px 6px;
+    font-size: 13px;
+}
+
+#pdfList .mdl-file-grid-card>div:last-child {
+    align-self: flex-end;
+}
+
+@media (max-width: 600px) {
+    #pdfList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mdl-file-grid-preview {
+        height: 125px;
+    }
+
+    #pdfList .mdl-file-grid-card {
+        padding: 9px;
+    }
+}
+
+
+/* ==========================================
+   PREMIUM FILE MANAGER GRID - UPDATED
+========================================== */
+
+#mdlFolderExplorer #pdfList,
+#pdfList {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 17px;
+    align-items: stretch;
+}
+
+#pdfList>.mdl-file-grid-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 265px;
+    margin: 0 !important;
+    padding: 12px !important;
+    overflow: visible;
+    background: linear-gradient(145deg, #ffffff, #f7f8ff);
+    border: 1px solid #e3e7f2;
+    border-radius: 17px;
+    box-shadow: 0 5px 17px rgba(30, 41, 80, .07);
+    transition: transform .22s ease, box-shadow .22s ease,
+        border-color .22s ease;
+}
+
+#pdfList>.mdl-file-grid-card:hover {
+    transform: translateY(-4px);
+    border-color: #a5a1f5;
+    box-shadow: 0 12px 28px rgba(79, 70, 229, .14);
+}
+
+.mdl-file-grid-preview {
+    position: relative;
+    width: 100%;
+    height: 145px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 11px;
+    background: linear-gradient(145deg, #eef1ff, #f8f9ff);
+    border: 1px solid #edf0fa;
+    border-radius: 12px;
+}
+
+.mdl-file-grid-thumbnail {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform .25s ease;
+}
+
+.mdl-file-grid-card:hover .mdl-file-grid-thumbnail {
+    transform: scale(1.035);
+}
+
+.mdl-file-grid-icon {
+    font-size: 48px;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .10));
+}
+
+#pdfList .mdl-file-grid-card h3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: 39px;
+    margin: 3px 0 5px;
+    overflow: hidden;
+    color: #25205b;
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+#pdfList .mdl-file-grid-card p {
+    margin: 2px 0 12px;
+    color: #8790a5;
+    font-size: 11px;
+}
+
+/* Premium View / PDF Button */
+#pdfList .mdl-file-grid-card>button {
+    width: 100%;
+    min-height: 37px;
+    margin-top: auto;
+    padding: 9px 7px;
+    color: #fff;
+    background: linear-gradient(110deg, #4338ca, #7165e9);
+    border: 0;
+    border-radius: 9px;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, .19);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+#pdfList .mdl-file-grid-card>button:hover {
+    background: linear-gradient(110deg, #312e81, #5145cd);
+    box-shadow: 0 6px 15px rgba(79, 70, 229, .25);
+}
+
+/* Three Dot Menu */
+#pdfList .mdl-file-grid-card .mdl-pdf-menu {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .17);
+}
+
+/* Mobile Grid */
+@media (max-width: 600px) {
+
+    #mdlFolderExplorer #pdfList,
+    #pdfList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #pdfList>.mdl-file-grid-card {
+        min-height: 235px;
+        padding: 9px !important;
+        border-radius: 13px;
+    }
+
+    .mdl-file-grid-preview {
+        height: 118px;
+    }
+
+    #pdfList .mdl-file-grid-card h3 {
+        font-size: 12px;
+    }
+
+    #pdfList .mdl-file-grid-card>button {
+        font-size: 11px;
+    }
+}
+
+@media (min-width: 1000px) {
+
+    #mdlFolderExplorer #pdfList,
+    #pdfList {
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    }
+}
+
+
+
+/* ---------------------------------------------------------------------
+   15B. FULL-SCREEN IMAGE VIEWER REFINEMENTS
+   --------------------------------------------------------------------- */
+
+.mdl-inline-file-viewer {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    background: #0b0d12 !important;
+}
+
+/* TOP HEADER */
+.mdl-inline-file-header {
+    position: relative !important;
+    z-index: 20 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    min-height: 64px !important;
+    padding: 10px 22px !important;
+    background: rgba(25, 27, 33, .97) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .10) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, .25) !important;
+}
+
+.mdl-inline-file-title {
+    flex: 1 !important;
+    min-width: 0 !important;
+    color: #f8fafc !important;
+    font-size: 15px !important;
+    font-weight: 650 !important;
+    letter-spacing: .2px !important;
+}
+
+.mdl-inline-back-button,
+.mdl-inline-download-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 42px !important;
+    padding: 0 17px !important;
+    color: #fff !important;
+    background: #303238 !important;
+    border: 1px solid rgba(255, 255, 255, .16) !important;
+    border-radius: 11px !important;
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    cursor: pointer !important;
+    transition: all .2s ease !important;
+}
+
+.mdl-inline-back-button:hover,
+.mdl-inline-download-button:hover {
+    background: #5145cd !important;
+    border-color: #8176ff !important;
+    transform: translateY(-1px);
+}
+
+/* MAIN IMAGE AREA */
+.mdl-inline-file-content.mdl-inline-image-content {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    background:
+        radial-gradient(ellipse at center, #202127 0%, #111216 58%, #090a0d 100%) !important;
+}
+
+/* IMAGE STAGE */
+.mdl-image-zoom-stage {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 30px !important;
+    box-sizing: border-box !important;
+    cursor: grab !important;
+    touch-action: none !important;
+    background: transparent !important;
+}
+
+.mdl-image-zoom-stage:active {
+    cursor: grabbing !important;
+}
+
+/* IMAGE */
+.mdl-image-zoom-stage .mdl-zoomable-image {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: 88% !important;
+    max-height: 88% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    border-radius: 5px !important;
+    box-shadow: 0 12px 45px rgba(0, 0, 0, .35) !important;
+    transform-origin: center center !important;
+    transition: transform .06s linear !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    -webkit-user-drag: none !important;
+}
+
+.mdl-image-zoom-stage.is-zoomed .mdl-zoomable-image {
+    max-width: none !important;
+    max-height: none !important;
+}
+
+/* BOTTOM FLOATING GLASS TOOLBAR */
+.mdl-inline-image-content>.mdl-image-zoom-controls {
+    position: absolute !important;
+    z-index: 30 !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: 25px !important;
+    left: 50% !important;
+
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+
+    width: max-content !important;
+    max-width: calc(100% - 24px) !important;
+    min-height: 54px !important;
+    padding: 8px 13px !important;
+
+    background: rgba(35, 37, 44, .88) !important;
+    border: 1px solid rgba(255, 255, 255, .16) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 35px rgba(0, 0, 0, .45) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+
+    transform: translateX(-50%) !important;
+}
+
+.mdl-image-zoom-controls button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+
+    color: #fff !important;
+    background: rgba(255, 255, 255, .10) !important;
+    border: 1px solid rgba(255, 255, 255, .12) !important;
+    border-radius: 10px !important;
+
+    font-size: 21px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: background .2s ease, transform .2s ease !important;
+}
+
+.mdl-image-zoom-controls button:hover {
+    color: #fff !important;
+    background: #5145cd !important;
+    transform: scale(1.06) !important;
+}
+
+.mdl-image-zoom-controls span {
+    min-width: 55px !important;
+    color: #fff !important;
+    text-align: center !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+}
+
+/* MOBILE VIEWER */
+@media (max-width: 600px) {
+    .mdl-inline-file-header {
+        min-height: 55px !important;
+        gap: 8px !important;
+        padding: 7px 9px !important;
+    }
+
+    .mdl-inline-file-title {
+        font-size: 12px !important;
+    }
+
+    .mdl-inline-back-button,
+    .mdl-inline-download-button {
+        min-height: 37px !important;
+        padding: 0 10px !important;
+        border-radius: 9px !important;
+        font-size: 11px !important;
+    }
+
+    .mdl-image-zoom-stage {
+        padding: 12px !important;
+    }
+
+    .mdl-image-zoom-stage .mdl-zoomable-image {
+        max-width: 96% !important;
+        max-height: 88% !important;
+    }
+
+    .mdl-inline-image-content>.mdl-image-zoom-controls {
+        bottom: 15px !important;
+        gap: 7px !important;
+        min-height: 48px !important;
+        padding: 6px 9px !important;
+        border-radius: 13px !important;
+    }
+
+    .mdl-image-zoom-controls button {
+        width: 35px !important;
+        height: 35px !important;
+        min-height: 35px !important;
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   15C. FILE CARD ACTION BAR AND DROPDOWN REFINEMENTS
+   --------------------------------------------------------------------- */
+
+.mdl-file-grid-card {
+    position: relative !important;
+    overflow: visible !important;
+    transition:
+        transform .2s ease,
+        box-shadow .2s ease,
+        border-color .2s ease !important;
+}
+
+.mdl-file-grid-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(35, 45, 90, .10) !important;
+    border-color: rgba(86, 70, 220, .25) !important;
+}
+
+.mdl-file-grid-card.mdl-file-menu-open {
+    z-index: 100 !important;
+}
+
+/* TITLE */
+.mdl-file-card-title {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    min-height: 48px;
+    margin: 12px 0 5px !important;
+    font-size: 17px !important;
+    line-height: 1.4 !important;
+    overflow-wrap: anywhere;
+}
+
+/* DETAILS */
+.mdl-file-card-details {
+    margin: 5px 0 14px !important;
+    color: #929bb0 !important;
+    font-size: 13px !important;
+}
+
+/* VIEW + MENU SAME LINE */
+.mdl-file-card-actions {
+    position: relative;
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin-top: 12px !important;
+}
+
+/* VIEW BUTTON */
+.mdl-file-card-actions .mdl-file-view-button {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    color: #fff !important;
+    background: linear-gradient(115deg, #4938d5, #7160ed) !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+
+    box-shadow: 0 5px 13px rgba(83, 66, 213, .20) !important;
+    transition: all .2s ease !important;
+}
+
+.mdl-file-card-actions .mdl-file-view-button:hover {
+    background: linear-gradient(115deg, #3829bd, #5d4bdd) !important;
+    box-shadow: 0 7px 18px rgba(83, 66, 213, .30) !important;
+    transform: translateY(-2px);
+}
+
+/* THREE DOTS WRAPPER */
+.mdl-file-menu-wrapper {
+    position: relative !important;
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    margin: 0 !important;
+}
+
+/* THREE DOTS BUTTON */
+.mdl-file-menu-trigger {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+
+    color: #34405a !important;
+    background: #f7f8fc !important;
+    border: 1px solid #dce2ef !important;
+    border-radius: 12px !important;
+
+    font-size: 25px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+
+    transition: all .2s ease !important;
+}
+
+.mdl-file-menu-trigger:hover,
+.mdl-file-menu-trigger[aria-expanded="true"] {
+    color: #fff !important;
+    background: #5142d4 !important;
+    border-color: #5142d4 !important;
+    box-shadow: 0 5px 14px rgba(81, 66, 212, .22) !important;
+}
+
+/* DROPDOWN MENU */
+.mdl-file-dropdown {
+    position: absolute !important;
+    top: auto !important;
+    right: 0 !important;
+    bottom: calc(100% + 9px) !important;
+    z-index: 9999 !important;
+
+    display: block;
+    width: 225px !important;
+    min-width: 225px !important;
+    max-width: min(260px, calc(100vw - 30px)) !important;
+    max-height: min(420px, 65vh) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+
+    padding: 7px !important;
+    margin: 0 !important;
+
+    color: #20243a !important;
+    background: #fff !important;
+    border: 1px solid #e4e7f0 !important;
+    border-radius: 14px !important;
+
+    box-shadow:
+        0 14px 38px rgba(25, 32, 65, .18),
+        0 3px 8px rgba(25, 32, 65, .07) !important;
+
+    animation: mdlMenuAppear .16s ease-out;
+}
+
+.mdl-file-dropdown[hidden] {
+    display: none !important;
+}
+
+@keyframes mdlMenuAppear {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* MENU ITEMS */
+.mdl-file-dropdown .mdl-file-menu-item {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-height: 41px !important;
+
+    padding: 10px 12px !important;
+    margin: 2px 0 !important;
+
+    color: #30364b !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+
+    font-size: 13px !important;
+    font-weight: 550 !important;
+    text-align: left !important;
+    white-space: normal !important;
+
+    cursor: pointer !important;
+    transition: all .16s ease !important;
+}
+
+.mdl-file-dropdown .mdl-file-menu-item:hover {
+    color: #4938d5 !important;
+    background: #f0efff !important;
+    padding-left: 16px !important;
+}
+
+.mdl-file-dropdown .mdl-file-menu-item.danger {
+    color: #dc3545 !important;
+}
+
+.mdl-file-dropdown .mdl-file-menu-item.danger:hover {
+    color: #b91c1c !important;
+    background: #fff0f0 !important;
+}
+
+/* MENU SEPARATOR */
+.mdl-file-menu-separator {
+    height: 1px !important;
+    margin: 6px 5px !important;
+    background: #e9eaf0 !important;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+    .mdl-file-card-actions {
+        gap: 7px !important;
+    }
+
+    .mdl-file-card-actions .mdl-file-view-button {
+        min-height: 44px !important;
+        padding: 8px 6px !important;
+        font-size: 12px !important;
+    }
+
+    .mdl-file-menu-wrapper,
+    .mdl-file-menu-trigger {
+        width: 44px !important;
+        min-width: 44px !important;
+        flex-basis: 44px !important;
+    }
+
+    .mdl-file-menu-trigger {
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+
+    .mdl-file-dropdown {
+        width: 215px !important;
+        min-width: 215px !important;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   15D. FINAL UI QUALITY POLISH
+   --------------------------------------------------------------------- */
+
+:root {
+    --ui-radius-sm: 10px;
+    --ui-radius-md: 14px;
+    --ui-radius-lg: 20px;
+    --ui-transition: 180ms ease;
+}
+
+::selection {
+    color: #fff;
+    background: #5145cd;
+}
+
+img,
+video,
+canvas {
+    max-width: 100%;
+}
+
+#folderList,
+#pdfList {
+    min-width: 0;
+}
+
+#pdfList .mdl-file-grid-card {
+    align-self: stretch;
+    min-height: 100%;
+}
+
+.mdl-file-grid-card .mdl-file-grid-preview img,
+.mdl-file-grid-card .mdl-file-grid-preview canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.mdl-file-dropdown {
+    scrollbar-width: thin;
+    scrollbar-color: #c7cbe0 transparent;
+}
+
+.mdl-file-dropdown::-webkit-scrollbar {
+    width: 7px;
+}
+
+.mdl-file-dropdown::-webkit-scrollbar-thumb {
+    background: #c7cbe0;
+    border: 2px solid #fff;
+    border-radius: 20px;
+}
+
+@media (max-width: 600px) {
+    #pdfList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    #pdfList .mdl-file-grid-card {
+        padding: 10px;
+    }
+
+    .mdl-file-card-title {
+        font-size: 14px !important;
+    }
+}
+
+@media (max-width: 390px) {
+    #pdfList {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
