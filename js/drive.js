@@ -2,7 +2,7 @@ import { auth } from "./firebase.js";
 
 const WORKER_URL = "https://my-digital-library-api.gandebande08.workers.dev";
 
-const MAX_PDF_SIZE = 50 * 1024 * 1024;
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 // ======================================
 // FIREBASE LOGIN TOKEN
@@ -23,7 +23,7 @@ async function getAuthHeaders() {
 }
 
 // ======================================
-// WORKER ERROR HANDLING
+// ERROR HANDLING
 // ======================================
 
 async function handleResponse(response) {
@@ -33,9 +33,7 @@ async function handleResponse(response) {
     try {
       const result = await response.json();
       message = result.details || result.error || message;
-    } catch {
-      // Ignore invalid error response
-    }
+    } catch {}
 
     throw new Error(message);
   }
@@ -44,20 +42,35 @@ async function handleResponse(response) {
 }
 
 // ======================================
-// UPLOAD PDF WITH REAL PROGRESS
+// FILE RESOURCE TYPE
 // ======================================
 
-export async function uploadPdfToStorage(
+function getResourceType(file) {
+  const mime = (file.type || "").toLowerCase();
+
+  if (mime === "application/pdf") return "image";
+  if (mime.startsWith("image/")) return "image";
+  if (mime.startsWith("video/")) return "video";
+  if (mime.startsWith("audio/")) return "video";
+
+  return "raw";
+}
+
+// ======================================
+// UNIVERSAL FILE UPLOAD
+// ======================================
+
+export async function uploadFileToStorage(
   file,
   folderId = "general",
   onProgress = () => {},
 ) {
-  if (!file || file.type !== "application/pdf") {
-    throw new Error("कृपया सही PDF File चुनें।");
+  if (!(file instanceof File)) {
+    throw new Error("कृपया सही File चुनें।");
   }
 
-  if (file.size === 0 || file.size > MAX_PDF_SIZE) {
-    throw new Error("PDF का आकार 50 MB से कम होना चाहिए।");
+  if (file.size === 0 || file.size > MAX_FILE_SIZE) {
+    throw new Error("File का आकार 50 MB से कम होना चाहिए।");
   }
 
   if (!folderId) {
@@ -78,9 +91,7 @@ export async function uploadPdfToStorage(
 
     xhr.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
-        const percent = Math.round((event.loaded / event.total) * 100);
-
-        onProgress(percent);
+        onProgress(Math.round((event.loaded / event.total) * 100));
       }
     });
 
@@ -96,13 +107,13 @@ export async function uploadPdfToStorage(
 
       if (xhr.status < 200 || xhr.status >= 300) {
         reject(
-          new Error(result.details || result.error || "PDF Upload असफल हुआ।"),
+          new Error(result.details || result.error || "File Upload असफल हुआ।"),
         );
         return;
       }
 
       if (!result.success || !result.publicId) {
-        reject(new Error("PDF Upload सफल नहीं हुआ।"));
+        reject(new Error("File Upload सफल नहीं हुआ।"));
         return;
       }
 
@@ -115,15 +126,18 @@ export async function uploadPdfToStorage(
         name: result.name,
         mimeType: result.mimeType,
         size: result.size,
+        resourceType: result.resourceType,
+        format: result.format || "",
+        extension: result.extension || "",
       });
     });
 
     xhr.addEventListener("error", () => {
-      reject(new Error("Network Error: PDF Upload नहीं हो पाई।"));
+      reject(new Error("Network Error: File Upload नहीं हो पाई।"));
     });
 
     xhr.addEventListener("abort", () => {
-      reject(new Error("PDF Upload रद्द हो गई।"));
+      reject(new Error("File Upload रद्द हो गई।"));
     });
 
     xhr.send(formData);
@@ -131,21 +145,43 @@ export async function uploadPdfToStorage(
 }
 
 // ======================================
-// DOWNLOAD / PRIVATE PDF VIEW
+// OLD PDF UPLOAD COMPATIBILITY
 // ======================================
 
-export async function downloadPdfFromStorage(storagePath) {
+export async function uploadPdfToStorage(
+  file,
+  folderId = "general",
+  onProgress = () => {},
+) {
+  if (!file || file.type !== "application/pdf") {
+    throw new Error("कृपया सही PDF File चुनें।");
+  }
+
+  return uploadFileToStorage(file, folderId, onProgress);
+}
+
+// ======================================
+// UNIVERSAL FILE DOWNLOAD / VIEW
+// ======================================
+
+export async function downloadFileFromStorage(
+  storagePath,
+  resourceType = "image",
+  format = "pdf",
+) {
   if (!storagePath) {
-    throw new Error("PDF का ID उपलब्ध नहीं है।");
+    throw new Error("File का ID उपलब्ध नहीं है।");
   }
 
   const headers = await getAuthHeaders();
 
   const params = new URLSearchParams({
     public_id: storagePath,
+    resource_type: resourceType,
+    format: format || "",
   });
 
-  const response = await fetch(`${WORKER_URL}/pdf?${params.toString()}`, {
+  const response = await fetch(`${WORKER_URL}/file?${params.toString()}`, {
     method: "GET",
     headers,
   });
@@ -158,12 +194,23 @@ export async function downloadPdfFromStorage(storagePath) {
 }
 
 // ======================================
-// DELETE PDF
+// OLD PDF DOWNLOAD COMPATIBILITY
 // ======================================
 
-export async function deletePdfFromStorage(storagePath) {
+export async function downloadPdfFromStorage(storagePath) {
+  return downloadFileFromStorage(storagePath, "image", "pdf");
+}
+
+// ======================================
+// UNIVERSAL FILE DELETE
+// ======================================
+
+export async function deleteFileFromStorage(
+  storagePath,
+  resourceType = "image",
+) {
   if (!storagePath) {
-    throw new Error("PDF का ID उपलब्ध नहीं है।");
+    throw new Error("File का ID उपलब्ध नहीं है।");
   }
 
   const headers = await getAuthHeaders();
@@ -176,6 +223,7 @@ export async function deletePdfFromStorage(storagePath) {
     },
     body: JSON.stringify({
       publicId: storagePath,
+      resourceType,
     }),
   });
 
@@ -187,8 +235,37 @@ export async function deletePdfFromStorage(storagePath) {
 }
 
 // ======================================
-// PUBLIC PDF SHARE URL
-// Worker endpoint: /share
+// OLD PDF DELETE COMPATIBILITY
+// ======================================
+
+export async function deletePdfFromStorage(storagePath) {
+  return deleteFileFromStorage(storagePath, "image");
+}
+
+// ======================================
+// PUBLIC FILE SHARE URL
+// ======================================
+
+export function getPublicFileShareUrl(
+  publicId,
+  resourceType = "image",
+  format = "pdf",
+) {
+  if (!publicId) {
+    throw new Error("File का Public ID उपलब्ध नहीं है।");
+  }
+
+  const url = new URL(`${WORKER_URL}/public-file`);
+
+  url.searchParams.set("public_id", publicId);
+  url.searchParams.set("resource_type", resourceType);
+  url.searchParams.set("format", format || "");
+
+  return url.toString();
+}
+
+// ======================================
+// OLD PDF SHARE URL COMPATIBILITY
 // ======================================
 
 export function getPublicPdfShareUrl(publicId) {
@@ -203,16 +280,40 @@ export function getPublicPdfShareUrl(publicId) {
   return url.toString();
 }
 
-// ======================================
-// OLD PUBLIC PDF URL COMPATIBILITY
-// ======================================
-
 export function getPublicPdfUrl(storagePath) {
   return getPublicPdfShareUrl(storagePath);
 }
 
 // ======================================
-// SHARE PUBLIC PDF
+// UNIVERSAL SHARE
+// ======================================
+
+export async function sharePublicFile(
+  storagePath,
+  title = "My Digital Library File",
+  resourceType = "image",
+  format = "",
+) {
+  const url = getPublicFileShareUrl(storagePath, resourceType, format);
+
+  if (navigator.share) {
+    await navigator.share({
+      title,
+      text: title,
+      url,
+    });
+  } else if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(url);
+    alert("Public File Link copy हो गया है।");
+  } else {
+    prompt("इस File का Public Link copy करें:", url);
+  }
+
+  return url;
+}
+
+// ======================================
+// OLD PDF SHARE COMPATIBILITY
 // ======================================
 
 export async function sharePublicPdf(
@@ -222,11 +323,7 @@ export async function sharePublicPdf(
   const url = getPublicPdfShareUrl(storagePath);
 
   if (navigator.share) {
-    await navigator.share({
-      title,
-      text: title,
-      url,
-    });
+    await navigator.share({ title, text: title, url });
   } else if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(url);
     alert("Public PDF link copy हो गया है।");
@@ -238,7 +335,7 @@ export async function sharePublicPdf(
 }
 
 // ======================================
-// GOOGLE DRIVE COMPATIBILITY FUNCTIONS
+// GOOGLE DRIVE COMPATIBILITY
 // ======================================
 
 export async function connectGoogleDrive() {
@@ -250,9 +347,9 @@ export function getDriveAccessToken() {
 }
 
 export async function uploadPdfToDrive(file, folderId = "general") {
-  return await uploadPdfToStorage(file, folderId);
+  return uploadPdfToStorage(file, folderId);
 }
 
 export async function downloadPdfFromDrive(storagePath) {
-  return await downloadPdfFromStorage(storagePath);
+  return downloadPdfFromStorage(storagePath);
 }
